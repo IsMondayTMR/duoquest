@@ -1,0 +1,818 @@
+{
+  "schema_version": 1,
+  "project": "DuoQuest",
+  "collected_on": "2026-12-03",
+  "requirements_baseline": {
+    "path": "docs/requirements-v1.json",
+    "version": "0.8",
+    "status": "draft",
+    "page_id": "page_13a229d350e8819191e7faa0c6b7336c",
+    "url": "https://chatgpt.com/space/page_13a229d350e8819191e7faa0c6b7336c",
+    "pending_decisions": [
+      "D1 怪物交互",
+      "D2 自动旅行",
+      "D3 首发装扮数量"
+    ]
+  },
+  "timezone": "America/Los_Angeles",
+  "collection_limits": [
+    "已合并已识别的主聊天、旅行模式聊天、地图归档和已恢复ZIP的核验结果；不是完整聊天逐字导出。",
+    "32项SVG素材库有原聊天交付记录和下载入口，本次尚未恢复其ZIP文件。",
+    "2026年12月3日资料收集阶段未执行下载代码、安装依赖或真机测试；随后开发进度见 implementation_verified.mobile_starter。"
+  ],
+  "sources": [
+    {
+      "title": "创建托福研究空间",
+      "url": "https://chatgpt.com/c/6b0f5755-ee6c-83e8-9a4e-df0d954ac961",
+      "role": "主产品讨论；网页补读早期PRD及后续范围变更"
+    },
+    {
+      "title": "旅行青蛙模式设计",
+      "url": "https://chatgpt.com/c/6b103ebf-8c0c-83e8-821c-57ebee381d3b",
+      "role": "自动旅行新增玩法提案"
+    },
+    {
+      "title": "DuoQuest 地图 V1 设计与 Mapbox 技术研究",
+      "url": "https://chatgpt.com/space/page_285f6fc74cb48191b729fc8d74ba9846",
+      "role": "地图及技术归档；其中旧产品范围需结合后来聊天更新"
+    },
+    {
+      "path": "sources/DuoQuest_Map_POC_v0.1.zip",
+      "role": "本次已恢复并只读检查源码"
+    },
+    {
+      "path": "sources/DuoQuest_Assets_V1.zip",
+      "role": "本次已恢复并检查文件清单、manifest、README"
+    },
+    {
+      "path": "mobile",
+      "role": "2026年12月4日创建的最小原生地图工程；验证状态见 implementation_verified.mobile_starter"
+    }
+  ],
+  "current_positioning": "真实GPS地图上的二次元平面RPG探索与装扮收集应用，兼顾双人共享和轻量地点、照片、独立评分记录。",
+  "explicit_user_decisions": [
+    {
+      "turn_id": "17085389-0acf-44e7-878f-97854227e050",
+      "quote": "这个地图我希望用现实地图但是变成冒险世界的感觉",
+      "decision": "真实地理结构上叠加冒险世界视觉"
+    },
+    {
+      "turn_id": "c649f9a0-31c5-4e36-a6f7-1936d905a01a",
+      "quote": "先设计prd 然后这个版本应该是二次元rpg画风",
+      "decision": "二次元RPG美术方向"
+    },
+    {
+      "turn_id": "9c648b41-7416-4253-bb68-edb6e88e6e2e",
+      "quote": "游戏数值可以以后设计",
+      "decision": "旧PRD的概率、经验、属性等数字不应作为当前定稿"
+    },
+    {
+      "turn_id": "2d65af1a-20e2-4816-af99-4811587b8522",
+      "quote": "素材不需要做成立体的 第一版可以是平面的",
+      "decision": "V1纯2D平面，无3D/2.5D立体地形建筑"
+    },
+    {
+      "turn_id": "8a0b9e6b-3f85-4175-a1d3-4af6d556d0af",
+      "quote": "冒险回忆可以选去掉",
+      "decision": "去掉独立冒险日记及旅行章节，保留地点、照片、评分；复杂冒险统计暂缓"
+    },
+    {
+      "turn_id": "13a50676-e5ff-45e4-9c77-1221b12db6db",
+      "quote": "寻宝可以是随机在地图上出现宝箱或者怪物",
+      "decision": "地图随机宝箱和怪物事件"
+    },
+    {
+      "turn_id": "9f51d7c0-b8e7-4c84-bbb7-5c4924cf76e8",
+      "quote": "目前我们可以先只关注装扮 装备以后再说 装扮系统应该是通过去不同地方可以收集不同装扮",
+      "decision": "V1先做外观装扮；功能型战斗装备延后"
+    },
+    {
+      "turn_id": "a070db6f-172d-4dc6-9495-f0f21fcbd00a",
+      "quote": "可以在某种特定的地形或者环境或者地点 可以获取特定的套装但是这个是随机的并且有稀有度设计",
+      "decision": "地域关联、随机获得和稀有度"
+    },
+    {
+      "turn_id": "c22b5ec1-c788-4bdd-bfc0-23b3b50de3a8",
+      "quote": "可以 然后套装需要可以单独装扮其中的部位 完全装备可以有特殊效果",
+      "decision": "单件穿戴及完整穿戴特效"
+    },
+    {
+      "date": "2026-12-11",
+      "source": "current_chat",
+      "quote": "我们可以default用幻想风格把选项给去掉 我们只有幻想风格",
+      "decision": "App固定使用完整幻想RPG地图，移除地图风格切换选项"
+    }
+  ],
+  "established_design": {
+    "map": {
+      "art": "明亮日系幻想RPG；浅金道路、浅绿地形、暖米色真实建筑轮廓、透明平面地标、Q版角色",
+      "geometry": "保留真实道路、建筑、水域、地名、坐标；按真实山地、水域、草地、森林等类别自动适配",
+      "ui": "全屏地图；顶部人物档案；定位、图层、衣橱入口；底部记录与搜索；地点详情用底部面板",
+      "zoom": "按缩放层级切换密度、尺寸及显示范围；角色/宝箱保持适当屏幕尺寸，隐藏过大的区域装饰",
+      "poi_mapping": {
+        "餐厅": "酒馆",
+        "咖啡店": "休息小屋",
+        "公园": "营地",
+        "博物馆": "遗迹",
+        "代表性景点": "城堡",
+        "海岸景点": "灯塔"
+      },
+      "exploration": "H3探索网格方案；个人探索与共享状态；迷雾可关闭且需持久化",
+      "gps": "V1前台定位；位置共享需明确同意，不要求全天后台追踪",
+      "style_control": "唯一幻想RPG风格，带真实地形纹理与幻想POI地标；无地图风格切换选项"
+    },
+    "location_records": {
+      "status": "功能范围保留，完整流程待开发",
+      "features": [
+        "GPS地点记录",
+        "照片可选",
+        "双方独立评分",
+        "留言可选",
+        "历史到访记录",
+        "地点收藏"
+      ],
+      "separation": "寻宝和地点记录独立；开箱不强制拍照、评分或写日记",
+      "data_design": "Place与Visit分开；同一地点可多次到访；每次记录分别关联照片与评分",
+      "rating": "评分高低不应改变奖励；旧PRD的多维1–5星及盲评仅是已有设计草案"
+    },
+    "accounts": {
+      "existing_plan": "两个独立账户通过邀请码绑定，共享地图/地点/照片；角色、评分、背包分别保存",
+      "solo": "装扮方案明确支持单人独立收集；单人/双人账户与解绑细则仍需落实",
+      "privacy": "照片、位置、轨迹默认私有；共享需明确授权"
+    },
+    "encounters": {
+      "source": "随机宝箱和怪物，匹配真实地形",
+      "claiming": "实际位置、定位精度、领取状态和刷新记录判定；拖动缩放不改变领取资格",
+      "rewards": "当前优先装扮收集",
+      "persistence": "重启不能重置事件或重复领取；领取结算需有唯一事件记录",
+      "deferred": "刷新范围、互动距离、密度、概率及怪物挑战玩法尚未最终确定"
+    }
+  },
+  "latest_cosmetic_design": {
+    "status": "已产出的设计方案；8套具体命名、部件与稀有度分配仍为草案，正式分件素材尚未制作",
+    "slots": [
+      "头饰",
+      "上衣",
+      "下装",
+      "鞋子",
+      "背饰",
+      "手持物"
+    ],
+    "mixing": true,
+    "full_set_effect": "当前六件均装备同一套装才激活；拥有整套但未穿齐不激活；视觉效果，无战斗属性",
+    "rarity_tiers": [
+      "普通",
+      "优秀",
+      "稀有",
+      "史诗",
+      "传说"
+    ],
+    "probabilities": "未确定",
+    "loot_conditions": [
+      "地形",
+      "环境",
+      "POI；可叠加"
+    ],
+    "geographic_rule": "按事件生成位置的地理分类选择掉落池，不能通过移动地图视野获得远方专属掉落",
+    "sets": [
+      {
+        "name": "初心旅人",
+        "rarity": "普通（草案）",
+        "source": "初始/通用",
+        "pieces": [
+          "冒险帽",
+          "旅行上衣",
+          "旅行裤",
+          "短靴",
+          "旅行背包",
+          "冒险地图"
+        ],
+        "effect": "暖金色星光"
+      },
+      {
+        "name": "森之精灵",
+        "rarity": "稀有（草案）",
+        "source": "森林/公园/自然保护区",
+        "pieces": [
+          "花叶头环",
+          "森灵上衣",
+          "藤叶下装",
+          "林间靴",
+          "绿叶斗篷",
+          "蘑菇法杖"
+        ],
+        "effect": "落叶和绿色光圈"
+      },
+      {
+        "name": "潮汐使者",
+        "rarity": "稀有（草案）",
+        "source": "海岸/海滩/码头",
+        "pieces": [
+          "珍珠头饰",
+          "海风上衣",
+          "潮汐下装",
+          "海蓝凉鞋",
+          "贝壳披风",
+          "海星法杖"
+        ],
+        "effect": "水泡和蓝色波纹"
+      },
+      {
+        "name": "咖啡旅人",
+        "rarity": "优秀（草案）",
+        "source": "咖啡馆/茶饮店",
+        "pieces": [
+          "焦糖贝雷帽",
+          "针织上衣",
+          "格纹下装",
+          "奶油皮鞋",
+          "咖啡豆挎包",
+          "咖啡杯"
+        ],
+        "effect": "咖啡蒸汽和爱心"
+      },
+      {
+        "name": "甜梦美食家",
+        "rarity": "优秀（草案）",
+        "source": "餐厅/甜品店/面包店",
+        "pieces": [
+          "甜点厨师帽",
+          "美食围裙",
+          "休闲下装",
+          "奶油布鞋",
+          "草莓背包",
+          "甜甜圈"
+        ],
+        "effect": "糖果和粉色星光"
+      },
+      {
+        "name": "初雪精灵",
+        "rarity": "史诗（草案）",
+        "source": "滑雪场/符合条件的冰雪区域",
+        "pieces": [
+          "冰晶雪冠",
+          "冬日上衣",
+          "冰雪下装",
+          "雪地靴",
+          "初雪斗篷",
+          "冰晶法杖"
+        ],
+        "effect": "飘雪和冰晶脚印"
+      },
+      {
+        "name": "山岳守护者",
+        "rarity": "史诗（草案）",
+        "source": "山地/山区步道",
+        "pieces": [
+          "山岩头饰",
+          "山岳外套",
+          "探险长裤",
+          "登山靴",
+          "岩晶背饰",
+          "大地法杖"
+        ],
+        "effect": "岩晶和地面符文"
+      },
+      {
+        "name": "苍穹之灵",
+        "rarity": "传说（草案）",
+        "source": "草原/平原/符合条件的自然景区",
+        "pieces": [
+          "苍穹之冠",
+          "风语长衣",
+          "云纹下装",
+          "逐风靴",
+          "风之羽翼",
+          "天空权杖"
+        ],
+        "effect": "金色羽毛和风元素光环"
+      }
+    ],
+    "planned_assets": {
+      "base_characters": 2,
+      "individual_pieces": 48,
+      "set_effect_definitions": 8,
+      "total_design_items": 58
+    },
+    "rendering_plan": "统一身体比例、姿势、画布、锚点及前后遮挡；SVG编辑源文件，PNG运行资源",
+    "unconfirmed_extensions": [
+      "重复装扮转碎片及兑换",
+      "情侣限定套装",
+      "专属待机动作",
+      "实时天气及季节掉落"
+    ],
+    "technical_prototype": {
+      "as_of": "2026-12-10",
+      "path": "mobile/assets/avatar",
+      "status": "单个基础模板、森林六件、两件混搭与一层静态效果已制作和模拟器叠加验证；正式8套和第二角色仍为计划"
+    }
+  },
+  "travel_frog_proposal": {
+    "status": "新增提案，未确认进入V1",
+    "loop": [
+      "准备食物背包",
+      "自动旅行",
+      "事件与明信片",
+      "带回道具礼物",
+      "下一次旅行"
+    ],
+    "duo_features": [
+      "互访营地",
+      "共同旅行",
+      "赠礼",
+      "共同家园",
+      "双人明信片"
+    ],
+    "technical_idea": "服务器记录出发时间、路线、预计到达与随机事件；按时间推算虚拟位置",
+    "unresolved": "是否可获得要求真人到访的地域限定套装；与真实探索奖励如何区分"
+  },
+  "implementation_verified": {
+    "map_poc": {
+      "archive": "sources/DuoQuest_Map_POC_v0.1.zip",
+      "review": "只读源码检查，未执行",
+      "contains": [
+        "React Native App.tsx",
+        "Mapbox GL JS preview.html",
+        "真实地理样式JSON",
+        "3个城市预览配置",
+        "样式/素材生成脚本",
+        "少量静态结构检查脚本",
+        "README及Expo/EAS配置"
+      ],
+      "written_behaviors": [
+        "三档地图风格",
+        "前台GPS监听与角色点更新",
+        "重新定位",
+        "拖动取消跟随",
+        "三城市预览",
+        "内存中的临时坐标标记",
+        "定位/地图错误提示"
+      ],
+      "absent": [
+        "账号登录/双人绑定",
+        "照片与评分",
+        "持久化",
+        "真实探索迷雾",
+        "随机事件投放与领取",
+        "地域掉落与稀有度",
+        "衣橱和分件换装",
+        "套装特效",
+        "自动旅行"
+      ],
+      "limitations": [
+        "临时标记用宝箱图标显示，不是已实现的寻宝系统",
+        "角色是整体图片，不是可换装分层角色",
+        "标记重启丢失",
+        "依赖需补齐；无lockfile、APK/IPA或真机通过记录"
+      ],
+      "bundled_assets": {
+        "png": 10,
+        "svg": 7,
+        "note": "POC占位资源，区别于后来32项美术素材库"
+      }
+    },
+    "png_library": {
+      "archive": "sources/DuoQuest_Assets_V1.zip",
+      "verified_assets": 32,
+      "categories": {
+        "terrain": 9,
+        "landmarks": 6,
+        "decorations": 7,
+        "characters": 2,
+        "objects": 4,
+        "effects": 4
+      },
+      "support_files": [
+        "manifest.json",
+        "README.md",
+        "preview.png"
+      ],
+      "status": "原型静态素材；镜像平铺可能有重复感，透明边缘需精修；无角色行走帧或真实迷雾逻辑"
+    },
+    "svg_library": {
+      "archive_name": "DuoQuest_Assets_SVG_V1.zip",
+      "status": "聊天记录称32项多色矢量描摹且做过解析/渲染检查；本次ZIP未恢复，因此未逐文件核验"
+    },
+    "production_app": "Android 本地测试版0.4.1固定幻想地图，含前台GPS与单套分层换装，通过模拟器验证；尚未正式发布，物理真机与iOS原生待回归。",
+    "mobile_starter": {
+      "path": "mobile",
+      "as_of": "2026-12-04",
+      "milestone": "M1a",
+      "status": "Android 模拟器已成功加载真实 Mapbox 地图",
+      "implemented": [
+        "React Native + Expo Development Build 最小工程",
+        "Mapbox Streets v12 标准底图、拖动和缩放",
+        "加载状态、30秒超时、原生错误提示和重试",
+        "重试隔离旧地图回调；保留署名和安全区",
+        "公开 token 检查、.env 忽略和配置说明",
+        "pnpm lockfile 与固定 EAS Node/pnpm 工具链"
+      ],
+      "checks": {
+        "dependency_installation": "通过（未执行依赖安装脚本）",
+        "typescript": "通过",
+        "unit_tests": "4项通过",
+        "expo_dependency_check": "在线检查通过",
+        "expo_native_config_introspection": "iOS/Android 配置通过",
+        "javascript_export": "iOS/Android Hermes 打包通过",
+        "android_prebuild": "通过，原生 Mapbox 版本及仓库已写入",
+        "android_native_build": "通过；独立 APK，内嵌 JS，本地测试签名，arm64-v8a / x86_64",
+        "device_rendering": "Android 16 API36 x86_64 模拟器（host 图形模式）通过，真实道路/地名/署名可见",
+        "mapbox_api": "样式与 TileJSON API 均 HTTP 200",
+        "map_panning": "模拟器拖动通过",
+        "failure_retry": "无缓存断网出现错误；恢复网络点击重试后加载通过",
+        "pinch_zoom": "原生开关已启用；自动触控注入未形成可靠验收，待物理真机手势确认"
+      },
+      "pending_inputs": [
+        "ARM64 Android 物理真机安装与手势回归",
+        "iOS 原生构建和设备验证（后续阶段）"
+      ],
+      "note": "首次目标“App 可以加载 Mapbox”已在 Android 模拟器跑通。SwiftShader 软件模式出现着色器容量限制，改用 host 模式后正常。未输出或记录 token 值。",
+      "artifact": {
+        "path": "mobile/dist/DuoQuest-mapbox-test.apk",
+        "bytes": 97406929,
+        "sha256": "21528D2905A3F90C886BFED2A56229CF1378002FE1FB6B5719E947387AEA9D41",
+        "signing": "本地测试签名",
+        "abis": [
+          "arm64-v8a",
+          "x86_64"
+        ]
+      },
+      "evidence": [
+        "docs/screenshots/mapbox-android-loaded.png",
+        "docs/screenshots/mapbox-android-gestures.png",
+        "docs/screenshots/mapbox-android-offline.png"
+      ]
+    },
+    "mobile_foreground_gps": {
+      "as_of": "2026-12-09",
+      "path": "mobile",
+      "app_version": "0.2.0",
+      "dependency": "expo-location ~55.1.15",
+      "status": "Android 模拟器验证通过",
+      "implemented": [
+        "用户点击后才请求前台定位；未授权仍可浏览",
+        "ShapeSource/CircleLayer 显示位置点及接口报告精度",
+        "坐标更新跟随相机；手动拖动停止跟随；按钮恢复",
+        "后台清理订阅，前台恢复时重新检查权限",
+        "权限请求 single-flight 与异步代次保护，迟到订阅立即移除",
+        "定位服务关闭时清除位置点；开启后恢复",
+        "永久拒绝可打开应用设置；支持仅粗略授权",
+        "25秒首次定位超时提示；有效新位置可恢复；无效和陈旧初始坐标拒绝"
+      ],
+      "checks": {
+        "typescript": "通过",
+        "expo_dependencies": "在线检查通过",
+        "unit_tests": {
+          "total": 13,
+          "gps": 9,
+          "map": 4,
+          "result": "全部通过"
+        },
+        "android_native_build": "通过，双架构独立测试 APK",
+        "native_scenarios": [
+          "首次无弹窗",
+          "点击请求与拒绝后继续浏览",
+          "精确模式位置点和相机随注入坐标更新",
+          "粗略模式正常，接口报告约2000米精度",
+          "拖动后自由浏览，不被新坐标抢相机",
+          "回到当前位置恢复跟随",
+          "系统定位关闭清除位置点及提示，开启后恢复",
+          "后台返回无重复授权并恢复位置",
+          "永久拒绝设置入口及设置返回恢复"
+        ],
+        "permissions": "APK位置权限仅COARSE/FINE，无ACCESS_BACKGROUND_LOCATION或FOREGROUND_SERVICE_LOCATION；iOS配置无后台模式"
+      },
+      "artifact": {
+        "path": "mobile/dist/DuoQuest-gps-test.apk",
+        "bytes": 97511204,
+        "sha256": "C173D6C18A0BAA0579BF309AEF2716B5062150497EC36F75A0CB614B4D4F9ABB",
+        "version": "0.2.0",
+        "version_code": 2,
+        "signing": "本地测试签名",
+        "abis": [
+          "arm64-v8a",
+          "x86_64"
+        ]
+      },
+      "evidence": [
+        "docs/screenshots/gps-final.png",
+        "docs/screenshots/gps-denied.png",
+        "docs/screenshots/gps-free-browse.png",
+        "docs/screenshots/gps-recentered.png",
+        "docs/screenshots/gps-service-off-foreground.png",
+        "docs/screenshots/gps-resumed.png",
+        "docs/screenshots/gps-permission-blocked.png",
+        "docs/screenshots/gps-settings-recovered.png",
+        "docs/screenshots/gps-approximate.png"
+      ],
+      "validation_limit": "使用 Android16 API36 x86_64 模拟器和公开测试坐标注入；不是物理GPS精度测试，ARM64真机和iOS尚未验证。",
+      "implementation_files": [
+        "mobile/src/location-controller.ts",
+        "mobile/src/useForegroundLocation.ts",
+        "mobile/tests/location-controller.test.mjs",
+        "mobile/App.tsx"
+      ]
+    },
+    "mobile_rpg_map": {
+      "as_of": "2026-12-09",
+      "path": "mobile",
+      "app_version": "0.3.0",
+      "milestone": "M1b",
+      "status": "Android 模拟器原型验证通过",
+      "implemented": [
+        "标准地图、幻想配色、RPG 世界三模式，切换保留地图相机位置",
+        "Streets v8 / Terrain v2 真实矢量数据，保留道路、水域、建筑轮廓和地名",
+        "分类地形纹理、水纹及平面矢量 hillshade，不启用3D或DEM",
+        "真实 POI 按类别映射原型地标，点击显示真实名称",
+        "有效前台位置后显示整体 Q 版角色，随 GPS 更新并支持跟随",
+        "圣何塞、金门公园、太浩湖为标注的示例区域"
+      ],
+      "sources": {
+        "style": "sources/DuoQuest_Map_POC_v0.1.zip，经修正分类及原生适配",
+        "runtime_png": "sources/DuoQuest_Assets_V1.zip",
+        "runtime_directory": "mobile/assets/map/v1",
+        "runtime_image_count": 14
+      },
+      "checks": {
+        "typescript": "通过",
+        "unit_tests": {
+          "total": 16,
+          "gps": 9,
+          "map_state": 4,
+          "map_theme": 3,
+          "result": "全部通过"
+        },
+        "style_spec": "Mapbox Style v8 官方规范校验无错误",
+        "mapbox_api": "Streets v12 样式、Streets v8 / Terrain v2 TileJSON、Regular / Bold glyphs，5项 HTTP200",
+        "android_native_build": "通过，双架构独立测试 APK",
+        "device": "Android16 API36 x86_64，host 图形模式",
+        "native_scenarios": [
+          "首次地图预览无位置角色",
+          "城市道路、真实地名和POI图标",
+          "公园草地/森林与水纹",
+          "太浩湖水域与山地阴影和低缩放山峰图标",
+          "自由浏览切换模式保留同一位置",
+          "点击地标显示 Golden Gate Park 真实名称",
+          "三种模式切换后定位继续跟随，新测试坐标移动地图与角色"
+        ]
+      },
+      "artifact": {
+        "path": "mobile/dist/DuoQuest-rpg-test.apk",
+        "bytes": 98555880,
+        "sha256": "2ECF955123D824357E70AF1D3E0A1C1EB3EEF74C293564BF459623F8192C3013",
+        "version": "0.3.0",
+        "version_code": 3,
+        "signing": "本地测试签名",
+        "abis": [
+          "arm64-v8a",
+          "x86_64"
+        ]
+      },
+      "evidence": [
+        "docs/screenshots/rpg-final-initial.png",
+        "docs/screenshots/rpg-final-follow.png",
+        "docs/screenshots/rpg-final-place.png",
+        "docs/screenshots/rpg-lake.png",
+        "docs/screenshots/rpg-palette-park.png",
+        "docs/screenshots/rpg-standard-park.png"
+      ],
+      "limitations": [
+        "美术为既有原型 PNG，仍需精修；角色为整体图片，不是分层换装",
+        "地形分类只用于视觉表达，不能直接作为地域掉落资格",
+        "未实现宝箱/怪物事件、领取、背包、登录、持久化或探索迷雾",
+        "测试坐标来自模拟器注入，不代表物理 GPS 精度；真机、双指手势和 iOS 原生待回归"
+      ],
+      "implementation_files": [
+        "mobile/App.tsx",
+        "mobile/src/FantasyLayers.tsx",
+        "mobile/src/map-theme.ts",
+        "mobile/src/fantasy-style.json",
+        "mobile/tests/map-theme.test.mjs"
+      ]
+    },
+    "mobile_wardrobe": {
+      "as_of": "2026-12-10",
+      "path": "mobile",
+      "app_version": "0.4.0",
+      "milestone": "M2",
+      "status": "Android 模拟器技术原型验证通过",
+      "implemented": [
+        "六槽独立穿脱、清空、一键森林套装、跨主题混搭",
+        "仅当前森林六件穿齐时显示独立静态叶片/星光/绿色光圈层",
+        "衣橱与RPG地图使用同一套独立PNG分层，固定层序和脚底锚点",
+        "本机版本化穿戴保存、主记录备份、严格解码、坏主记录恢复与失败重试提示",
+        "首次为基础衣着；所有试穿部件明确标记开发预览，未伪造拥有库存"
+      ],
+      "assets": {
+        "directory": "mobile/assets/avatar",
+        "source": "原创SVG几何技术原型，未拆分旧整体PNG",
+        "runtime_layers": 10,
+        "base_characters": 1,
+        "forest_pieces": 6,
+        "mixing_samples": [
+          "traveler-head",
+          "cafe-hand"
+        ],
+        "effect_layers": 1,
+        "width": 256,
+        "height": 320,
+        "feet_anchor": [
+          128,
+          284
+        ],
+        "layer_order": [
+          "back",
+          "base",
+          "shoes",
+          "bottom",
+          "top",
+          "head",
+          "hand",
+          "effect"
+        ],
+        "manifest": "mobile/assets/avatar/manifest.json",
+        "generator": "mobile/scripts/generate-avatar-assets.mjs",
+        "production_art": false
+      },
+      "checks": {
+        "typescript": "通过",
+        "expo_dependencies": "通过",
+        "unit_tests": {
+          "total": 36,
+          "existing_map_gps": 16,
+          "wardrobe_model": 8,
+          "persistence_failures": 12,
+          "result": "全部通过"
+        },
+        "asset_integrity": "10张运行层统一尺寸/透明通道及manifest哈希通过",
+        "android_native_build": "通过；0.4.0，versionCode4，arm64-v8a / x86_64",
+        "device": "Android16 API36 x86_64，host 图形模式",
+        "native_scenarios": [
+          "首次基础角色0/6，无整套效果",
+          "穿齐森林6/6并显示蘑菇法杖与效果",
+          "六个槽位逐一卸下，各自变5/6并关闭效果",
+          "旅行帽和咖啡杯跨主题混搭变4/6，无整套效果",
+          "地图角色同步当前穿戴",
+          "混搭后结束进程并重启，恢复4/6及已穿戴旅行帽",
+          "全部卸下恢复基础角色",
+          "标准地图切回RPG后分层角色、森林效果和GPS跟随恢复"
+        ],
+        "failure_recovery": "12项纯存储故障测试覆盖备份/主记录部分写入、损坏、读取异常及恢复；未模拟原生磁盘满"
+      },
+      "artifact": {
+        "path": "mobile/dist/DuoQuest-wardrobe-test.apk",
+        "bytes": 98675722,
+        "sha256": "74EE330264DB8B5958AE43279780A48C743362D3F6390A84D3C943C201A251D3",
+        "version": "0.4.0",
+        "version_code": 4,
+        "signing": "本地测试签名",
+        "abis": [
+          "arm64-v8a",
+          "x86_64"
+        ]
+      },
+      "evidence": [
+        "docs/screenshots/wardrobe-final-forest.png",
+        "docs/screenshots/wardrobe-final-base.png",
+        "docs/screenshots/wardrobe-final-missing.png",
+        "docs/screenshots/wardrobe-final-mixed.png",
+        "docs/screenshots/wardrobe-final-map-forest.png",
+        "docs/screenshots/wardrobe-final-map-mixed.png",
+        "docs/screenshots/wardrobe-final-restored.png",
+        "docs/screenshots/wardrobe-final-map-mode-restored.png"
+      ],
+      "limitations": [
+        "原型美术与静态效果，尚非正式角色动画或完整8套内容",
+        "只有本机试穿配置，无账号、owned库存、探索获得、云同步或领取结算",
+        "未接入怪物互动、自动旅行及正式掉落规则；D1/D2/D3仍未回答",
+        "物理真机、物理GPS精度、双指手势与iOS原生待回归"
+      ],
+      "implementation_files": [
+        "mobile/src/wardrobe-state.ts",
+        "mobile/src/wardrobe-persistence.ts",
+        "mobile/src/useWardrobe.ts",
+        "mobile/src/avatar-assets.ts",
+        "mobile/src/WardrobeModal.tsx",
+        "mobile/App.tsx"
+      ]
+    },
+    "mobile_fantasy_only": {
+      "as_of": "2026-12-11",
+      "app_version": "0.4.1",
+      "status": "Android模拟器验证通过",
+      "changes": [
+        "固定完整幻想StyleJSON、地形纹理、幻想地标与分层角色",
+        "移除标准/纯配色分支、MapMode/MAP_MODES与风格选项UI",
+        "默认构建产物和本地启动入口改为DuoQuest-fantasy-test.apk",
+        "配置检查移除不再使用的Streets v12样式接口"
+      ],
+      "checks": {
+        "typescript": "通过",
+        "existing_tests": "36项通过",
+        "mapbox_api": "Streets v8、Terrain v2、Regular/Bold glyphs共4项HTTP200",
+        "android_native_build": "通过，0.4.1 versionCode5，双架构",
+        "native_smoke": [
+          "首次幻想地图正常且无风格选项",
+          "金门公园示例纹理和真实POI正常",
+          "衣橱可打开，已保存森林6/6与效果正常",
+          "有效测试坐标后角色、位置点和跟随正常"
+        ]
+      },
+      "artifact": {
+        "path": "mobile/dist/DuoQuest-fantasy-test.apk",
+        "bytes": 98674694,
+        "sha256": "3D95CB7CB3332C0B3BC704A1818D031584F3F69AAFB506C24AF3D25A6B801BA4",
+        "version": "0.4.1",
+        "version_code": 5,
+        "signing": "本地测试签名",
+        "abis": [
+          "arm64-v8a",
+          "x86_64"
+        ]
+      },
+      "evidence": [
+        "docs/screenshots/fantasy-only-home.png",
+        "docs/screenshots/fantasy-only-park.png",
+        "docs/screenshots/fantasy-only-position.png"
+      ],
+      "limitations": [
+        "公开坐标来自模拟器注入；物理真机及iOS仍待回归",
+        "示例区域按钮仍用于原型浏览，不代表真人到访"
+      ]
+    }
+  },
+  "planned_technology": {
+    "client": "React Native + Expo Development Build + TypeScript",
+    "map": "@rnmapbox/maps + 固定幻想 StyleJSON；Mapbox Streets v8 / Terrain v2 矢量数据",
+    "terrain": "Terrain v2 分类纹理和矢量 hillshade 已通过 Android 模拟器渲染验证；纯2D，无DEM/3D地形",
+    "backend": "Supabase Auth/PostgreSQL/Storage/Realtime（拟用）",
+    "exploration": "H3",
+    "sprites": "地图复用既有PNG；新增统一256×320 SVG源与PNG分层角色技术原型，正式美术仍需制作",
+    "verification": "文档可行性与现有源码不能替代真机构建和SDK渲染测试",
+    "location": "expo-location 前台监听已实现；无后台定位或位置前台服务。",
+    "local_persistence": "expo-file-system 55.0.26，版本化本机穿戴主记录和备份；尚非账号库存或云同步"
+  },
+  "superseded_or_deferred": [
+    "早期PRD的装备属性、合成及数值不再作为当前V1必做",
+    "早期独立冒险日记、旅行章节及复杂冒险统计已删减或暂缓",
+    "早期6套主题已扩为8套草案",
+    "8个泛装扮槽位已收敛为6个核心套装部位",
+    "PK、合作Boss、家园宠物、复杂天气季节与完整角色动画延后"
+  ],
+  "recommended_next_steps": [
+    "以最新用户取舍整理统一版本需求，标注确认/草案/延后，避免直接照旧PRD全部实现",
+    "恢复并审查源码与素材，补齐依赖、配置Token，建立正式工程与版本管理",
+    "先完成真机地图/GPS/真实地形/缩放验证",
+    "统一角色模板和六槽坐标，先做一套森林6件装扮及完整特效",
+    "做通真实位置→宝箱→单件入库→混搭→整套特效→重启保留的最小闭环",
+    "独立接入地点照片评分，再完善双人共享；通过实地验证后扩8套和更多怪物",
+    "围绕实际闭环确定掉落概率、刷新、重复处理和自动旅行是否进入后续版本"
+  ],
+  "current_priority": {
+    "source": "2026年12月11日用户明确要求仅保留幻想地图并去掉选项。",
+    "goal": "固定幻想地图，移除风格切换选项",
+    "status": "android_emulator_verified",
+    "progress": "0.4.1已固定完整幻想风格，定位与衣橱原生回归正常，36项测试通过。",
+    "artifact": "mobile/dist/DuoQuest-fantasy-test.apk",
+    "next_step": "M3：宝箱、真实位置资格、单件入库、穿戴与重启保存闭环。",
+    "remaining_checks": [
+      "Android物理真机与手势回归",
+      "iOS原生构建与设备验证",
+      "正式素材、第二角色及发布内容量后续落实"
+    ]
+  },
+  "last_development_update": "2026-12-11",
+  "development_user_choices": [
+    {
+      "date": "2026-12-04",
+      "source": "current_chat",
+      "choice": "首轮使用 Android 手机或 Android 模拟器验证"
+    },
+    {
+      "date": "2026-12-04",
+      "source": "current_chat",
+      "choice": "用户已在 mobile/.env 配置 Mapbox 公开 token；仅记录配置与 API 验证成功，不保存值"
+    }
+  ],
+  "previous_development_priority": {
+    "status": "android_emulator_mapbox_load_verified",
+    "source": "用户本轮明确：最先需要 App 可以加载 Mapbox",
+    "goal": "原生 App 成功加载 Mapbox 底图",
+    "acceptance": [
+      "App 可安装并启动",
+      "真实地图完成加载",
+      "可拖动和缩放",
+      "保留 Mapbox 署名",
+      "加载失败有提示并可重试"
+    ],
+    "later": [
+      "前台 GPS",
+      "自定义 RPG 样式",
+      "后端和登录",
+      "探索与装扮玩法"
+    ],
+    "note": "其他待定产品决策不阻塞首步。实际构建与真机验收尚未完成。",
+    "progress": "Android 原生 APK 编译、安装、真实底图、拖动、错误提示与恢复重试已通过；双指真机手势仍待回归。",
+    "artifact": "mobile/dist/DuoQuest-mapbox-test.apk"
+  }
+}

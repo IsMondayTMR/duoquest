@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320"><defs>
+  <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe5c7"/><stop offset="1" stop-color="#f3bd9d"/></linearGradient>
+  <linearGradient id="hair" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#916547"/><stop offset="1" stop-color="#5d4438"/></linearGradient>
+  <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#abd485"/><stop offset="1" stop-color="#3c855a"/></linearGradient>
+  <linearGradient id="cloth" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#79a775"/><stop offset="1" stop-color="#3c6d53"/></linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#aa7851"/><stop offset="1" stop-color="#694b3d"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff0ac"/><stop offset="1" stop-color="#c19a50"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#eaffcb" stop-opacity=".7"/><stop offset="1" stop-color="#adf1b1" stop-opacity="0"/></radialGradient>
+</defs><g stroke="#493e3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M102 199 Q128 192 154 199 L155 239 Q143 246 130 240 L128 217 126 240 Q114 246 101 239Z" fill="#6d8060"/>
+      <path d="M106 219 106 236 M150 219 150 236 M128 207 128 217" fill="none" stroke="#455f4b" stroke-width="2"/>
+      <path d="M101 234 Q114 239 126 234 L126 241 Q113 247 101 241Z M130 234 Q143 239 155 234 L155 241 Q143 247 130 241Z" fill="#c6cb93"/></g></svg>

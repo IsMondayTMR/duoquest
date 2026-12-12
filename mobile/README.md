@@ -1,0 +1,122 @@
+# DuoQuest mobile
+
+当前版本 0.4.1 统一使用幻想 RPG 地图，支持前台定位和六部位分层换装开发预览。首次打开显示圣何塞幻想示例地图，点击“使用我的位置”才请求前台位置权限；未授权仍可浏览和打开衣橱。定位后显示位置点、精度和当前穿戴角色。拖动后停止跟随，点击“回到当前位置”恢复。App 离开前台即停止位置监听，返回时重新检查权限。
+
+幻想地图保留真实道路、建筑、水域与地名，叠加草地、森林、水域等分类纹理及真实 POI 对应的营地、酒馆、城堡等原型图标。地图风格固定，不再显示风格切换选项。点击地标显示真实地点名称；圣何塞、金门公园、太浩湖按钮为示例区域，不代表实时位置或到访。角色仅在收到有效定位后出现。
+
+地图源为 Streets v8 与 Terrain v2 矢量数据，保持纯 2D；矢量山地阴影不启用 3D 地形。分类纹理用于视觉表达，不作为后续地域掉落资格判定。地图素材复用 `sources/DuoQuest_Assets_V1.zip`，见 `assets/map/README.md`。新角色的 SVG 源、PNG 分层及共享锚点见 `assets/avatar/README.md`。
+
+## 换装开发预览
+
+点击地图左下方“衣橱”，可试穿“森之精灵”六件，以及旅行帽、咖啡杯两件混搭样例。头饰、上衣、下装、鞋子、背饰、手持物独立穿脱；“穿齐森之精灵”一键装备六件，“全部卸下”恢复基础衣着。只有当前六件均属于森林套装时，才叠加静态叶片、星光与绿色光圈；缺件或混搭会关闭。返回地图后，RPG 定位角色同步显示当前组合。
+
+所有角色层使用256×320透明画布和脚底锚点(128,284)，以固定顺序叠加：背饰→基底→鞋子→下装→上衣→头饰→手持→效果。预合成图片仅用于美术检查，运行时使用独立部件。
+
+穿戴通过 `expo-file-system` 保存在应用私有文档目录，主记录和备份均使用严格版本化格式。成功替换前保留上一份有效记录，主记录损坏时尝试备份恢复；失败会显示重试入口。这里保存的是本机试穿配置，未实现探索获得、账号库存、云同步或正式发布内容量。部件均为技术原型。
+
+## 安装与检查
+
+需要 Node.js 22.19+、pnpm 11.25.0。
+
+```powershell
+cd D:\agents\duoquest\mobile
+pnpm install
+Copy-Item .env.example .env
+# 在 .env 填写 EXPO_PUBLIC_MAPBOX_TOKEN=pk.你的公开token
+pnpm check:env
+pnpm check:mapbox
+pnpm typecheck
+pnpm test
+pnpm check:expo
+```
+
+公开 token 可以从 [Mapbox 账号](https://console.mapbox.com/account/access-tokens/) 获取。`.env` 已忽略；不要把 `sk.` 私密 token 放入 App 或 EXPO_PUBLIC_ 变量。公开变量会进入客户端构建。原生 SDK 若需要下载凭证，只能按 [RNMapbox 安装指南](https://rnmapbox.github.io/docs/install) 配置在构建侧。
+
+## 设备运行
+
+这台 Windows 工作区已备好工具链和0.4.1安装包。在 PowerShell 中运行：
+
+```powershell
+cd D:\agents\duoquest\mobile
+.\start-duoquest.cmd
+```
+
+也可以在资源管理器中双击 `mobile/start-duoquest.cmd`。入口使用仅对当前子进程生效的 PowerShell 执行策略参数，不修改用户或系统的长期策略，避免“running scripts is disabled”错误。也可直接运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-local.ps1`。
+
+脚本会打开可见的 Android 模拟器，等待系统启动，安装现有 APK 并打开 DuoQuest。首次冷启动稍慢；安装包内嵌 JavaScript，不需要启动 Metro。这个命令运行已构建版本；修改源码后，先用 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-android.ps1 -OutputName DuoQuest-fantasy-test.apk` 重建，再运行启动入口。
+
+Mapbox 包含原生代码，需要 Development Build；Expo Go 不支持。
+
+### Windows 工作区内构建
+
+仓库提供本地工具链脚本，下载文件会校验官方哈希。JDK、SDK 存放在项目 `.tools`，缓存存放 `.cache`；环境变量只在当前进程内设置。
+
+```powershell
+.\scripts\setup-android.ps1
+.\scripts\build-android.ps1
+```
+
+当前幻想地图版本可指定输出文件名：`.\scripts\build-android.ps1 -OutputName DuoQuest-fantasy-test.apk`。
+
+默认输出为 `mobile/dist/DuoQuest-fantasy-test.apk`，包含 JavaScript，支持 arm64 手机和 x86_64 模拟器。它使用本地测试签名，可用于安装验证，不用于商店发布。SDK 初次安装和原生编译需要下载较多依赖。
+
+若仅测试 arm64 手机，可使用 `.\scripts\build-android.ps1 -Architectures arm64-v8a`。
+
+如果使用工作区 Android 模拟器，还需安装 `emulator` 和 `system-images/android-36/google_apis/x86_64`，然后运行 `.\scripts\start-emulator.ps1`。脚本启动无窗口的专用虚拟设备，ADB 地址为 `emulator-5560`；已运行时会复用。可用 `adb -s emulator-5560 emu kill` 关闭。
+
+安装测试 APK：
+
+```powershell
+. .\scripts\android-env.ps1
+adb -s emulator-5560 install -r .\dist\DuoQuest-fantasy-test.apk
+adb -s emulator-5560 shell am start -n com.duoquest.mobile/.MainActivity
+```
+
+### 已有 Android 开发环境
+
+Android 本地需要 Android Studio / SDK、JDK 17 和已启用 USB 调试的设备或模拟器：
+
+```powershell
+pnpm android --device
+```
+
+iOS 本地需要 Mac、Xcode 和相应签名。Windows 可使用 EAS 云构建；首次需要 Expo 账号、项目关联、Apple 开发者账号及设备注册。完成这些配置后：
+
+```powershell
+pnpm dlx eas-cli build --platform ios --profile development
+pnpm start
+```
+
+EAS 构建环境也需要配置 EXPO_PUBLIC_MAPBOX_TOKEN。`ios-simulator` 配置只适用于模拟器，不是 iPhone 真机。原生插件配置变化后需要重新构建。
+
+EAS 配置固定 Node 22.19.0 和 pnpm 11.25.0，避免默认云构建镜像使用不兼容的包管理器版本。
+
+## 验收
+
+2026年12月11日，0.4.1 按用户要求固定为完整幻想风格，移除风格切换栏与标准/纯配色分支。Android 模拟器已确认首次加载、示例区域的真实纹理及地标、衣橱已保存穿戴，以及定位角色与跟随正常。TypeScript、36项现有测试通过；两种矢量源和两种字重的字体接口均 HTTP200。
+
+当前安装包为 `mobile/dist/DuoQuest-fantasy-test.apk`（98,674,694 bytes，versionCode5）。SHA256：`3D95CB7CB3332C0B3BC704A1818D031584F3F69AAFB506C24AF3D25A6B801BA4`。本地启动入口已指向该版本；截图见 `docs/screenshots/fantasy-only-home.png`、`fantasy-only-park.png` 和 `fantasy-only-position.png`。
+
+2026年12月10日，换装版本0.4.0在 Android API36 x86_64 模拟器（host 图形模式）通过单套与混搭渲染、六槽逐个卸下即关闭套装效果、地图角色同步、混搭后强制结束进程并重启恢复。TypeScript、Expo 依赖检查和36项单元测试通过，其中12项覆盖主记录部分写入失败、备份写入失败和损坏记录恢复。10张运行层的画布、透明通道、锚点与 manifest 哈希核对通过。
+
+换装安装包为 `mobile/dist/DuoQuest-wardrobe-test.apk`（98,675,722 bytes，versionCode 4，arm64-v8a / x86_64，本地测试签名）。SHA256：`74EE330264DB8B5958AE43279780A48C743362D3F6390A84D3C943C201A251D3`。截图见 `docs/screenshots/wardrobe-final-forest.png`、`wardrobe-final-mixed.png`、`wardrobe-final-map-forest.png`、`wardrobe-final-map-mixed.png`、`wardrobe-final-restored.png`。真机与 iOS 仍待回归；下一步是 M3 宝箱、单件入库和穿戴保存闭环。
+
+2026年12月9日，RPG 版本 0.3.0 在 Android API36 x86_64 模拟器（host 图形模式）通过：真实地图及三种模式渲染、自由浏览时切换模式保留地理位置、公园分类纹理和真实地点图标、太浩湖水纹与矢量山地阴影、地标点击显示真实名称、GPS 角色随注入坐标移动，切换三种模式后继续跟随。首次预览没有位置角色。TypeScript 和16项单元测试通过；官方样式规范校验无错误，样式、两个矢量源和两种字重的 glyphs 接口均 HTTP 200。
+
+该版本安装包为 `mobile/dist/DuoQuest-rpg-test.apk`（98,555,880 bytes，arm64-v8a / x86_64，本地测试签名）。SHA256：`2ECF955123D824357E70AF1D3E0A1C1EB3EEF74C293564BF459623F8192C3013`。截图见 `docs/screenshots/rpg-final-initial.png`、`rpg-final-follow.png`、`rpg-final-place.png` 和 `rpg-lake.png`。原型图标尚需美术精修；ARM64 真机、物理 GPS、双指手势及 iOS 原生仍待回归。后续单套换装验证见上方0.4.0记录。
+
+2026年12月9日，GPS 版本在 Android API36 x86_64 模拟器通过以下验证：首次启动无授权弹窗、拒绝仍可浏览、精确与粗略授权、坐标注入与跟随、拖动后自由浏览、回到当前位置、定位关闭与恢复、后台返回、永久拒绝后的设置入口及恢复。APK 没有后台定位和定位前台服务权限，iOS 配置没有后台定位模式。
+
+TypeScript、Expo 依赖检查和13项单元测试通过。坐标来自模拟器 GNSS 注入；精度为接口报告值，物理设备 GPS 精度、双指手势及 iOS 原生构建仍需回归。GPS 安装包是 `mobile/dist/DuoQuest-gps-test.apk`。
+
+2026年12月4日实测：Android API36 x86_64 模拟器，host 图形模式，独立 APK 安装启动、真实底图、拖动、断网错误提示及恢复网络后重试通过。ARM64 架构已打包；物理真机、双指手势和 iOS 原生构建仍待回归。此机的 SwiftShader 图形模式因着色器容量限制未能完整绘制地图，host 模式正常。
+
+- 安装启动后，地图道路和地名实际可见，Mapbox 标识及 attribution 可访问。
+- 拖动正常，双指缩放已启用但仍待真机回归；首次启动不弹出 GPS 权限，点击定位后才请求。
+- token 未配置时显示设置提示。
+- 无效 token、断网或 30 秒未完成首次渲染时显示错误，按钮能重新加载。
+- 快速重复重试时，旧地图回调不会改变新地图的状态。
+
+`pnpm export:android` / `pnpm export:ios` 仅验证 JavaScript 打包，不生成 APK / IPA，也不能证明原生地图渲染通过。
+
+版本依据：[Expo SDK 55](https://expo.dev/changelog/sdk-55)、[SDK 55 依赖表](https://github.com/expo/expo/blob/sdk-55/packages/expo/bundledNativeModules.json)、[RNMapbox 10.3.12](https://github.com/rnmapbox/maps/releases/tag/v10.3.12)。

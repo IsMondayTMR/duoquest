@@ -1,0 +1,284 @@
+{
+  "version": "1.0-technical-prototype",
+  "canvas": {
+    "width": 256,
+    "height": 320,
+    "pixelFormat": "RGBA",
+    "background": "transparent",
+    "anchor": {
+      "x": 128,
+      "y": 284,
+      "role": "feet on ground"
+    }
+  },
+  "pose": "front-facing chibi, shared body and feet anchor",
+  "layerOrder": [
+    "back",
+    "base",
+    "shoes",
+    "bottom",
+    "top",
+    "head",
+    "hand",
+    "effect"
+  ],
+  "assets": [
+    {
+      "id": "base",
+      "slot": "base",
+      "theme": null,
+      "file": "base.png",
+      "source": "base.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 1,
+      "bbox": {
+        "left": 58,
+        "top": 18,
+        "right": 198,
+        "bottom": 291,
+        "width": 140,
+        "height": 273
+      },
+      "sha256": "c267db02d3e15f3227c451641e5fa54df30e10b34507bd483503b0caeef76b2c"
+    },
+    {
+      "id": "forest-back",
+      "slot": "back",
+      "theme": "forest",
+      "file": "forest/back.png",
+      "source": "forest/back.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 0,
+      "bbox": {
+        "left": 40,
+        "top": 133,
+        "right": 215,
+        "bottom": 255,
+        "width": 175,
+        "height": 122
+      },
+      "sha256": "50b1397ab24b4e115d3874e1b8d3b7635ed116efe52fff7362d99e4f36f7c48f"
+    },
+    {
+      "id": "forest-shoes",
+      "slot": "shoes",
+      "theme": "forest",
+      "file": "forest/shoes.png",
+      "source": "forest/shoes.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 2,
+      "bbox": {
+        "left": 96,
+        "top": 234,
+        "right": 160,
+        "bottom": 284,
+        "width": 64,
+        "height": 50
+      },
+      "sha256": "1c1bfa60db2c624250f85517d54985653f52f63a5788cba77e0f92c53c99da10"
+    },
+    {
+      "id": "forest-bottom",
+      "slot": "bottom",
+      "theme": "forest",
+      "file": "forest/bottom.png",
+      "source": "forest/bottom.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 3,
+      "bbox": {
+        "left": 99,
+        "top": 194,
+        "right": 157,
+        "bottom": 246,
+        "width": 58,
+        "height": 52
+      },
+      "sha256": "390f149ab299d2497dbe68900d1af0bedd6836ac7dbc78f133ab6b37077132a0"
+    },
+    {
+      "id": "forest-top",
+      "slot": "top",
+      "theme": "forest",
+      "file": "forest/top.png",
+      "source": "forest/top.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 4,
+      "bbox": {
+        "left": 70,
+        "top": 141,
+        "right": 186,
+        "bottom": 220,
+        "width": 116,
+        "height": 79
+      },
+      "sha256": "e5a50203975294f6486ee8bb6e107bd18bcca48c9a967c839360390090fdfa99"
+    },
+    {
+      "id": "forest-head",
+      "slot": "head",
+      "theme": "forest",
+      "file": "forest/head.png",
+      "source": "forest/head.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 5,
+      "bbox": {
+        "left": 59,
+        "top": 13,
+        "right": 206,
+        "bottom": 75,
+        "width": 147,
+        "height": 62
+      },
+      "sha256": "1a8c98df7e10f1bc7e0e4ebc49c052b4e66fcec9756f753fec6377dd75d684a6"
+    },
+    {
+      "id": "forest-hand",
+      "slot": "hand",
+      "theme": "forest",
+      "file": "forest/hand.png",
+      "source": "forest/hand.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 6,
+      "bbox": {
+        "left": 178,
+        "top": 123,
+        "right": 235,
+        "bottom": 283,
+        "width": 57,
+        "height": 160
+      },
+      "sha256": "090207a89dda531f93f94da9c646b71b20fa4e5e76b724e570e7ef1f38d60422"
+    },
+    {
+      "id": "forest-effect",
+      "slot": "effect",
+      "theme": "forest",
+      "file": "forest/effect.png",
+      "source": "forest/effect.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 7,
+      "bbox": {
+        "left": 20,
+        "top": 37,
+        "right": 233,
+        "bottom": 300,
+        "width": 213,
+        "height": 263
+      },
+      "sha256": "c8af6cfadbeede64bcf14dd9acb00dbc832726376779c5dceec86f88f3a11dbd",
+      "activatesWhen": "All six forest pieces are currently equipped."
+    },
+    {
+      "id": "traveler-head",
+      "slot": "head",
+      "theme": "traveler",
+      "file": "traveler/head.png",
+      "source": "traveler/head.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 5,
+      "bbox": {
+        "left": 57,
+        "top": 10,
+        "right": 200,
+        "bottom": 75,
+        "width": 143,
+        "height": 65
+      },
+      "sha256": "098103e06437eaf218c97399a9cf34164e7db725f17fbcdf501b8bbdf4446073"
+    },
+    {
+      "id": "cafe-hand",
+      "slot": "hand",
+      "theme": "cafe",
+      "file": "cafe/hand.png",
+      "source": "cafe/hand.svg",
+      "width": 256,
+      "height": 320,
+      "anchor": {
+        "x": 128,
+        "y": 284,
+        "role": "feet on ground"
+      },
+      "order": 6,
+      "bbox": {
+        "left": 179,
+        "top": 165,
+        "right": 228,
+        "bottom": 225,
+        "width": 49,
+        "height": 60
+      },
+      "sha256": "621de3b8e339975c1e650a1a129db11283002e49349661bdd81990e21db2d021"
+    }
+  ],
+  "previews": {
+    "forest": "forest-composite.png",
+    "mixed": "mixed-composite.png"
+  },
+  "notes": [
+    "Original code-native SVG geometry. Not cut from the whole-character hero PNG.",
+    "Each PNG is a full 256x320 transparent canvas. Do not crop or rescale layers separately.",
+    "Back is drawn before base; effects are last and only used for six currently equipped matching forest pieces.",
+    "Base wears a modest cotton underlayer; this is a technical outfit and layering prototype, not final production art.",
+    "No combat statistics, gender selection, animation frames, or paid rewards are encoded in these files."
+  ],
+  "generator": "mobile/scripts/generate-avatar-assets.mjs",
+  "renderer": {
+    "name": "sharp",
+    "version": "0.35.5"
+  }
+}

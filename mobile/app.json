@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "DuoQuest",
+    "slug": "duoquest-mobile",
+    "version": "0.4.1",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "scheme": "duoquest",
+    "ios": {
+      "bundleIdentifier": "com.duoquest.mobile",
+      "buildNumber": "5",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.duoquest.mobile",
+      "versionCode": 5
+    },
+    "plugins": [
+      ["@rnmapbox/maps", { "RNMapboxMapsVersion": "11.33.0" }],
+      ["expo-location", {
+        "locationWhenInUsePermission": "DuoQuest 使用你的位置在地图上显示当前位置，仅在使用 App 时定位。",
+        "isIosBackgroundLocationEnabled": false,
+        "isAndroidBackgroundLocationEnabled": false,
+        "isAndroidForegroundServiceEnabled": false
+      }],
+      "expo-dev-client"
+    ]
+  }
+}

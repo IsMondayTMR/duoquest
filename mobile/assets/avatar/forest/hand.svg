@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320"><defs>
+  <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe5c7"/><stop offset="1" stop-color="#f3bd9d"/></linearGradient>
+  <linearGradient id="hair" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#916547"/><stop offset="1" stop-color="#5d4438"/></linearGradient>
+  <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#abd485"/><stop offset="1" stop-color="#3c855a"/></linearGradient>
+  <linearGradient id="cloth" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#79a775"/><stop offset="1" stop-color="#3c6d53"/></linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#aa7851"/><stop offset="1" stop-color="#694b3d"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff0ac"/><stop offset="1" stop-color="#c19a50"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#eaffcb" stop-opacity=".7"/><stop offset="1" stop-color="#adf1b1" stop-opacity="0"/></radialGradient>
+</defs><g stroke="#493e3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M206 162 201 278" fill="none" stroke="#453c35" stroke-width="9"/>
+      <path d="M206 162 201 278" fill="none" stroke="#a97b4e" stroke-width="5"/>
+      <path d="M201 150 Q204 156 201 164 Q201 171 207 171 Q214 170 211 163 Q208 156 211 150Z" fill="#f4e5b7" stroke-width="2.2"/>
+      <path d="M180 145 C185 119 226 116 233 145 Q235 151 207 153 Q180 153 180 145Z" fill="#b9654d"/>
+      <path d="M185 140 Q191 125 207 126" fill="none" stroke="#df9b6d" stroke-width="2.5"/>
+      <ellipse cx="207" cy="149" rx="25" ry="5" fill="#ead4aa" stroke-width="1.8"/>
+      <path d="M187 149 199 152 M196 147 202 152 M217 148 211 152 M226 149 214 152" fill="none" stroke="#b49a78" stroke-width="1.2"/>
+      <g fill="#fff0ce" stroke="none"><ellipse cx="197" cy="133" rx="4.5" ry="3.4" transform="rotate(-18 197 133)"/><ellipse cx="218" cy="135" rx="4" ry="3.2" transform="rotate(18 218 135)"/><ellipse cx="187" cy="142" rx="3" ry="2.2"/><circle cx="207" cy="140" r="2.8"/></g>
+      <path d="M202 171 Q189 174 185 162 Q197 158 205 168 M209 170 Q220 174 224 163 Q216 158 208 166" fill="#92bc71" stroke-width="2"/>
+      <path d="M191 201 Q199 197 207 201 L207 209 Q198 213 191 208" fill="url(#skin)" stroke-width="2"/>
+      <path d="M202 201 207 202 M202 205 207 206" fill="none" stroke="#c8896d" stroke-width="1.3"/>
+      <path d="M199 267 205 267" fill="none" stroke="#e4c07d" stroke-width="3"/></g></svg>

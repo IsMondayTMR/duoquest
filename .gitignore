@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+.cache/
+.pnpm-store/
+.tools/
+.env
+.env.*
+!.env.example
+mobile/android/
+mobile/ios/
+dist/
+*.apk
+*.aab
+*.ipa
+*.log
+expo-introspect.json
