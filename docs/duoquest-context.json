@@ -4,7 +4,7 @@
   "collected_on": "2026-12-03",
   "requirements_baseline": {
     "path": "docs/requirements-v1.json",
-    "version": "0.8",
+    "version": "0.9",
     "status": "draft",
     "page_id": "page_13a229d350e8819191e7faa0c6b7336c",
     "url": "https://chatgpt.com/space/page_13a229d350e8819191e7faa0c6b7336c",
@@ -739,6 +739,40 @@
         "公开坐标来自模拟器注入；物理真机及iOS仍待回归",
         "示例区域按钮仍用于原型浏览，不代表真人到访"
       ]
+    },
+    "mobile_adventure_foundation": {
+      "as_of": "2026-12-11",
+      "status": "in_progress",
+      "complete": false,
+      "summary": "M3已进入开发，纯状态模型与数据库草案有本地测试；完整 App 收集闭环尚未接入或验收。",
+      "implemented": [
+        "领取资格按实际位置、时间与报告精度判断",
+        "事件回执与单件入库的原子纯状态模型，重复事件保持原奖励",
+        "仅拥有可穿戴、严格版本化存档、服务器回执整批校验",
+        "Supabase私有表/RPC草案默认关闭领取，未发布事件"
+      ],
+      "checks": {
+        "state_model_tests": 14,
+        "database_smoke_tests": 6,
+        "mobile_total_tests": 50,
+        "typescript": "通过",
+        "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证"
+      },
+      "app_integration": "App仍是0.4.1自由试穿；尚未接入宝箱UI、账户、实际库存或领取持久化。",
+      "cloud_integration": "未确认成功授权，未选定项目，未应用云端迁移。用户已报告建立组织，需要重新完成连接。",
+      "remaining_work": [
+        "完成Supabase授权并确认DuoQuest开发项目",
+        "接入会话与经过权限控制的服务端RPC",
+        "接入宝箱显示、领取状态和已拥有衣橱",
+        "验证重试不重复发奖、重启恢复、网络及保存失败",
+        "完成云端端到端与Android真机实地验收"
+      ],
+      "files": [
+        "mobile/src/adventure-state.ts",
+        "mobile/tests/adventure-state.test.mjs",
+        "supabase/migrations/202612110001_adventure.sql",
+        "supabase/tests/schema.test.mjs"
+      ]
     }
   },
   "planned_technology": {
@@ -769,16 +803,16 @@
     "围绕实际闭环确定掉落概率、刷新、重复处理和自动旅行是否进入后续版本"
   ],
   "current_priority": {
-    "source": "2026年12月11日用户明确要求仅保留幻想地图并去掉选项。",
-    "goal": "固定幻想地图，移除风格切换选项",
-    "status": "android_emulator_verified",
-    "progress": "0.4.1已固定完整幻想风格，定位与衣橱原生回归正常，36项测试通过。",
+    "source": "用户要求继续M3，并持续维护包含全部设计的PRD，每次改动同步GitHub。",
+    "goal": "宝箱、实际位置资格、单件入库、穿戴与重启保存闭环",
+    "status": "in_progress",
+    "progress": "已完成M3纯状态与数据库草案基础；完整PRD汇总与同步规则已建立。App尚未接入收集UI和云端。",
     "artifact": "mobile/dist/DuoQuest-fantasy-test.apk",
-    "next_step": "M3：宝箱、真实位置资格、单件入库、穿戴与重启保存闭环。",
+    "next_step": "完成Supabase重新授权及开发项目确认，并继续客户端接口、宝箱和已拥有衣橱接入。",
     "remaining_checks": [
-      "Android物理真机与手势回归",
-      "iOS原生构建与设备验证",
-      "正式素材、第二角色及发布内容量后续落实"
+      "云端Auth/RPC与领取幂等端到端验证",
+      "Android物理真机GPS与手势",
+      "iOS原生构建与设备验证"
     ]
   },
   "last_development_update": "2026-12-11",
@@ -814,5 +848,69 @@
     "note": "其他待定产品决策不阻塞首步。实际构建与真机验收尚未完成。",
     "progress": "Android 原生 APK 编译、安装、真实底图、拖动、错误提示与恢复重试已通过；双指真机手势仍待回归。",
     "artifact": "mobile/dist/DuoQuest-mapbox-test.apk"
-  }
+  },
+  "documentation": {
+    "path": "docs/PRD.md",
+    "generator": "scripts/sync-prd.mjs",
+    "check": "node scripts/sync-prd.mjs --check",
+    "repository": "https://github.com/IsMondayTMR/duoquest",
+    "policy": "用户要求每次完成设计、功能或文档变更后更新完整PRD，验证并提交、推送GitHub；未确认项和未完成状态必须保留。",
+    "requested_on": "2026-12-11"
+  },
+  "integration_status": {
+    "supabase": {
+      "organization": "created_user_reported",
+      "authorization": "not_verified",
+      "project": "not_selected",
+      "reported_on": "2026-12-11"
+    },
+    "github": {
+      "repository": "https://github.com/IsMondayTMR/duoquest",
+      "branch": "main",
+      "initial_commit": "50f6c704f4f432928830fc57351f5dfe822e5429",
+      "status": "initial_push_verified"
+    }
+  },
+  "change_log": [
+    {
+      "date": "2026-12-03",
+      "change": "合并历史产品讨论、地图POC与素材归档",
+      "impact": "统一已确认、草案、待定和延期范围"
+    },
+    {
+      "date": "2026-12-04",
+      "change": "原生Mapbox首步完成Android模拟器验证",
+      "impact": "App可安装并显示真实地图；真机与iOS继续回归"
+    },
+    {
+      "date": "2026-12-09",
+      "change": "前台GPS及幻想RPG地图原型接入",
+      "impact": "定位权限、角色跟随、真实地形纹理与POI验证"
+    },
+    {
+      "date": "2026-12-10",
+      "change": "0.4.0单套分层换装原型",
+      "impact": "六槽、混搭、完整静态效果、本机穿戴与备份"
+    },
+    {
+      "date": "2026-12-11",
+      "change": "0.4.1固定幻想地图",
+      "impact": "用户确认只保留幻想风格，移除风格切换"
+    },
+    {
+      "date": "2026-12-11",
+      "change": "Windows本地启动入口修正",
+      "impact": "CMD入口与进程级执行策略，兼容PowerShell5.1"
+    },
+    {
+      "date": "2026-12-11",
+      "change": "M3纯状态模型及数据库草案提交GitHub",
+      "impact": "14项模型测试与6项数据库检查；收集闭环仍开发中"
+    },
+    {
+      "date": "2026-12-11",
+      "change": "完整PRD及持续同步工作流",
+      "impact": "汇总48件草案和所有设计边界；每次完成变更后更新PRD并推送GitHub"
+    }
+  ]
 }

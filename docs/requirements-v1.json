@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "DuoQuest",
-  "version": "0.8",
+  "version": "0.9",
   "status": "draft",
   "updated_on": "2026-12-11",
   "timezone": "America/Los_Angeles",
@@ -51,12 +51,12 @@
   ],
   "development_note": "单套技术验证与正式 V1 发布内容量分开；推荐选项不等于用户确认。",
   "snapshot": {
-    "canonical_block_count": 126,
+    "canonical_block_count": 132,
     "blocks": [
       {
         "id": "a862fc76-bead-4cb5-9acc-62ad8579abdb",
-        "hash": "1554ffacc5bb4b9f2c3e3bc90b99294747fb1a5acb770d0e2acfab4f81de61b9",
-        "markdown": "**版本：0.8｜更新日期：2026年12月11日｜状态：统一需求草案。**"
+        "hash": "2c38956886ded74aad5079b2ca2c564b8c5a22a8bb92a079cd6eb4d0262a5f04",
+        "markdown": "**版本：0.9｜更新日期：2026年12月11日｜状态：统一需求草案。**"
       },
       {
         "id": "a0c7c560-1ad0-4aff-97aa-8bb784587530",
@@ -420,8 +420,8 @@
       },
       {
         "id": "943feca9-40ac-4103-953e-d0f0f3b4416e",
-        "hash": "7ef34530e3ec253388d2ef69f66e9fce2bf0f7c5609c2eb1f70a30e0261059f2",
-        "markdown": "| 阶段 | 交付内容 | 通过标准 |\n|---|---|---|\n| M1a 首个交付：App 加载 Mapbox | 整理最小原生工程、补齐依赖、配置公开运行 token；先加载 Mapbox 标准底图，支持拖动缩放、加载状态、失败提示和重试，保留 Mapbox 署名 | 首轮在 Android 真机或模拟器上显示真实地图并连续操作，物理真机兼容性另行回归；不以登录、定位、装扮或后端完成为前提 |\n| 并行需求维护 | 本稿及 D1 至 D3 决策 | 后续功能范围继续细化，不阻塞 M1a |\n| M1b 地图扩展验证 | 前台 GPS、自定义 RPG 样式、真实地形表达与缩放、演示区域标识 | 实际设备可定位和切换样式；道路及地理结构一致，拒绝定位仍能浏览地图 |\n| M2 单套换装 | 统一角色模板、一套六件、完整效果及少量跨主题测试部件 | 混搭正确、缺件失效、穿齐生效、遮挡兼容 |\n| M3 探索收集 | 宝箱及选定事件、掉落池、个人衣橱、领取与数据保存 | 真人到达后领取，奖励只发一次，重开数据保留 |\n| M4 完整 V1 | 地点照片评分、双人绑定共享、D3 选定的内容量；D1/D2 选定的内容 | 两台手机实际出行完成完整使用流程 |"
+        "hash": "b27b78e8840f3c8eb42819de1be708fb47cca0768337c339c5ad5a3f018a9893",
+        "markdown": "| 阶段 | 交付内容 | 通过标准 |\n|---|---|---|\n| M1a 首个交付：App 加载 Mapbox | 整理最小原生工程、补齐依赖、配置公开运行 token；先加载 Mapbox 标准底图，支持拖动缩放、加载状态、失败提示和重试，保留 Mapbox 署名 | 首轮在 Android 真机或模拟器上显示真实地图并连续操作，物理真机兼容性另行回归；不以登录、定位、装扮或后端完成为前提 |\n| 并行需求维护 | 本稿及 D1 至 D3 决策 | 后续功能范围继续细化，不阻塞 M1a |\n| M1b 地图扩展验证 | 前台 GPS、自定义 RPG 样式、真实地形表达与缩放、演示区域标识 | 实际设备可定位并显示固定幻想地图；道路及地理结构一致，拒绝定位仍能浏览地图 |\n| M2 单套换装 | 统一角色模板、一套六件、完整效果及少量跨主题测试部件 | 混搭正确、缺件失效、穿齐生效、遮挡兼容 |\n| M3 探索收集 | 宝箱及选定事件、掉落池、个人衣橱、领取与数据保存 | 真人到达后领取，奖励只发一次，重开数据保留 |\n| M4 完整 V1 | 地点照片评分、双人绑定共享、D3 选定的内容量；D1/D2 选定的内容 | 两台手机实际出行完成完整使用流程 |"
       },
       {
         "id": "9f40db25-2490-4bf7-85b7-d7b89e806e01",
@@ -440,8 +440,8 @@
       },
       {
         "id": "55d05d74-e417-4c27-a314-13a08478bbe3",
-        "hash": "ee71ad8dc728ce29f0fb136ead919d4f09447eeb48077ca58ecffdc2502422a8",
-        "markdown": "2. 同一地点在缩放、旋转和风格切换后地理位置不变，图标不遮盖关键道路与操作。"
+        "hash": "12139e7cbd2ef9eaa9aa5f7cd828f1e834f8ad1acaf2d192b1ecf6c1bcaa1bda",
+        "markdown": "2. 同一地点在缩放、旋转和重试后地理位置不变，图标不遮盖关键道路与操作。"
       },
       {
         "id": "008a09bd-6fae-4ca9-8502-b3e25ce226bc",
@@ -499,6 +499,26 @@
         "markdown": "# 现有交付与实现基线"
       },
       {
+        "id": "a18421a1-b110-449b-82e5-eac7cb5c8b18",
+        "hash": "785b941378056487512916828ef2e1b46d1635e351f39f7e1ae9301b5a8fbfcd",
+        "markdown": "## M3 探索收集开发进度"
+      },
+      {
+        "id": "1c2e481c-2c5d-4afb-aea8-31c42d964707",
+        "hash": "0a4d6c93f9c4fb91b2f624e7b5609bd2e96391b6fe0200f5b556c49587a03074",
+        "markdown": "2026年12月11日，M3 已进入开发：冒险纯状态模型的14项测试通过，覆盖定位条件、幂等回执、单件入库、已拥有穿戴约束和完整事务存档；数据库草案的6项 PGlite 检查通过，默认关闭领取且没有发布生产事件。"
+      },
+      {
+        "id": "e1ff1a79-a700-47a2-b29f-787774b92d1e",
+        "hash": "8d1d268f4d9d564b253e387ab60519ae6dd40314ba2d8eb992b1c21d03dcf2fb",
+        "markdown": "App 当前仍是0.4.1的自由试穿原型，宝箱 UI、账户会话、客户端接口及实际库存尚未接入。云端数据库尚未部署，不能把本地模型或模拟 Auth 检查写成完整收集闭环验收。"
+      },
+      {
+        "id": "82b0c2f7-321f-4ec3-acd9-d3855bfd3767",
+        "hash": "96225fad9080691a96acf99ec42575768a9bbc189d52c98996564fafe3b200ba",
+        "markdown": "下一步完成个人身份、宝箱与领取界面、服务端结算、库存穿戴及重启恢复的端到端验证。开发阈值与正式产品规则保持区分；D1、D2、D3 仍待选择。"
+      },
+      {
         "id": "ae71665f-bc96-4bad-9098-8f84406dcba2",
         "hash": "9c3fe3de0674c4b3dbfaa9a4f7081d9cab80b74ca4f810f77065cd2e0b04687f",
         "markdown": "## 单套换装验证"
@@ -540,8 +560,8 @@
       },
       {
         "id": "138a3163-6693-4a0e-ab56-3b384ffb2619",
-        "hash": "58dbf52e278d0c43a3952ddc11f59d18bb70973916858447f6d40e3e7e1d8e98",
-        "markdown": "2026年12月9日，App 0.3.0 已接入平面二次元 RPG 地图。标准地图、幻想配色、RPG 世界三种模式可切换，并保留地图位置。圣何塞、金门公园、太浩湖为明确标注的示例区域。"
+        "hash": "6ca5cd2a974a1bdf4f1d20f3741aad4127ea6326b666958bd5afe91ad0efaf55",
+        "markdown": "2026年12月9日，App 0.3.0 已接入平面二次元 RPG 地图。标准地图、幻想配色、RPG 世界三种模式可切换，并保留地图位置。圣何塞、金门公园、太浩湖为明确标注的示例区域。 这是0.3.0的历史验收；0.4.1已按确认要求固定幻想风格并移除风格选项。"
       },
       {
         "id": "87dff245-5cc7-4f0f-bbc1-1abd904b1da0",
@@ -645,8 +665,8 @@
       },
       {
         "id": "05344222-ae35-42e0-9b7f-f78a8965520d",
-        "hash": "ab738b41cb6deeaf1eb948dc57299871eb647cfd0a4b5e7028a3d5a24d6dcf24",
-        "markdown": "ZIP 中记录的版本基线为 Expo SDK 55、React Native 0.83.2、React 19.2.0、@rnmapbox/maps 10.3.12，配置的 Mapbox 原生 SDK 为 11.33.0。这些是待验证的旧 POC 配置，不代表已通过安装、兼容性检查或原生编译。开始搭建时先检查版本兼容并固定依赖。"
+        "hash": "e318cd063d2c51e8581b179d9b143849dfd169141cfce41c563d67ea91e4b427",
+        "markdown": "旧 ZIP 的配置基线为 Expo SDK 55、React Native 0.83.2、React 19.2.0、@rnmapbox/maps 10.3.12 与 Mapbox 原生 SDK 11.33.0，属于历史 POC。当前已构建工程以 mobile/package.json 和原生验证记录为准，实际 React Native 为0.83.10；旧 ZIP 的未验证状态不代表当前工程仍未搭建。"
       },
       {
         "id": "fd2514e7-3ff4-4f5e-965c-408674150247",
@@ -657,6 +677,16 @@
         "id": "74a216f7-57ca-41d6-b41c-ac8815b7346c",
         "hash": "a53adda377cfff83ffdbd35ff3266da4809630d67e8cfa4d14cc9c9831862fd2",
         "markdown": "当前 RPG 地图采用 Terrain v2 分类纹理和矢量 hillshade 填充，保留真实道路、水域、建筑和地名；不启用3D地形。分类数据用于视觉表达，后续掉落资格需单独设计。地图搜索和第三方数据存储许可在相应模块设计阶段核验。"
+      },
+      {
+        "id": "50de48f1-7254-49ac-a6ac-c72e5056518d",
+        "hash": "380160ac650556c24109655bdee9b0e143040e27347df3dc6f4feee0cb3dfbb6",
+        "markdown": "# 文档维护与同步"
+      },
+      {
+        "id": "16e1f469-1c1c-4a0e-a491-d984e872fb24",
+        "hash": "e851433920bfa3467b4262519d28db49f5ed1447527195d7e77c9dad7c4a3ebd",
+        "markdown": "完整 PRD、视觉交互、八套48件草案、备选玩法和实际进度统一汇总到 [GitHub 的 docs/PRD.md](https://github.com/IsMondayTMR/duoquest/blob/main/docs/PRD.md)。每次完成设计、功能或文档改动后更新需求源、重新生成完整稿，完成适当验证后提交并推送 GitHub。未确认提案不能变成既定要求，未发生的部署和验收不能标记完成。"
       },
       {
         "id": "3ae12df3-83f2-47e0-9a21-95563751b7e5",
@@ -686,16 +716,22 @@
     ]
   },
   "current_priority": {
-    "source": "2026年12月11日用户明确要求仅保留幻想地图并去掉选项。",
-    "goal": "固定幻想地图，移除风格切换选项",
-    "status": "android_emulator_verified",
-    "progress": "0.4.1已固定完整幻想风格，定位与衣橱原生回归正常，36项测试通过。",
+    "source": "用户要求继续M3，并持续维护包含全部设计的PRD，每次改动同步GitHub。",
+    "goal": "宝箱、实际位置资格、单件入库、穿戴与重启保存闭环",
+    "status": "in_progress",
+    "progress": "已完成M3纯状态与数据库草案基础；完整PRD汇总与同步规则已建立。App尚未接入收集UI和云端。",
     "artifact": "mobile/dist/DuoQuest-fantasy-test.apk",
-    "next_step": "M3：宝箱、真实位置资格、单件入库、穿戴与重启保存闭环。",
+    "next_step": "完成Supabase重新授权及开发项目确认，并继续客户端接口、宝箱和已拥有衣橱接入。",
     "remaining_checks": [
-      "Android物理真机与手势回归",
-      "iOS原生构建与设备验证",
-      "正式素材、第二角色及发布内容量后续落实"
+      "云端Auth/RPC与领取幂等端到端验证",
+      "Android物理真机GPS与手势",
+      "iOS原生构建与设备验证"
     ]
+  },
+  "documentation": {
+    "path": "docs/PRD.md",
+    "source_snapshot": "snapshot.blocks",
+    "generation_command": "node scripts/sync-prd.mjs",
+    "consistency_command": "node scripts/sync-prd.mjs --check"
   }
 }

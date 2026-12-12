@@ -4,6 +4,8 @@
 
 当前可运行版本为 **0.4.1**：固定幻想地图、前台定位、真实地点地标，以及六部位分层换装。Android 模拟器已验证；物理真机和 iOS 原生验证仍待完成。
 
+完整设计、PRD、48件套装草案、待定项和实现状态见 [docs/PRD.md](docs/PRD.md)。每次完成改动后更新需求源，运行 `node scripts/sync-prd.mjs` 与 `node scripts/sync-prd.mjs --check`，验证后提交并推送 GitHub；持续维护约定见 [AGENTS.md](AGENTS.md)。
+
 ![幻想地图](docs/screenshots/fantasy-only-position.png)
 
 ## 本地运行
