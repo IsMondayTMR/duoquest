@@ -13,6 +13,7 @@ export type AdventureEvent = Readonly<{
   rewardItemId: string;
   biome: string;
 }>;
+export type PublicAdventureEvent = Omit<AdventureEvent, 'rewardItemId'>;
 export type ItemReceipt = Readonly<{ itemId: string; eventId: string; obtainedAt: number }>;
 export type AdventureState = Readonly<{
   owned: readonly ItemReceipt[];
@@ -85,11 +86,16 @@ export function adventureReducer(state: AdventureState, action: AdventureAction)
   return wardrobe === state.wardrobe ? state : makeState(state.owned, state.claims, wardrobe);
 }
 
-export function isAdventureEvent(value: unknown): value is AdventureEvent {
+function isPublicAdventureEvent(value: unknown): value is PublicAdventureEvent {
   return isRecord(value) && isEventId(value.id) && coordinates(value.coordinate) &&
     isTime(value.startsAt) && isTime(value.expiresAt) && value.expiresAt > value.startsAt &&
-    typeof value.rewardItemId === 'string' && getWardrobeItem(value.rewardItemId) !== null &&
     typeof value.biome === 'string' && /^[a-z0-9_-]{1,40}$/i.test(value.biome);
+}
+
+export function isAdventureEvent(value: unknown): value is AdventureEvent {
+  if (!isPublicAdventureEvent(value)) return false;
+  const rewardItemId = (value as PublicAdventureEvent & { rewardItemId?: unknown }).rewardItemId;
+  return typeof rewardItemId === 'string' && getWardrobeItem(rewardItemId) !== null;
 }
 
 export function distanceMeters(a: readonly [number, number], b: readonly [number, number]): number {
@@ -104,9 +110,24 @@ export function distanceMeters(a: readonly [number, number], b: readonly [number
 export function getClaimEligibility(
   event: AdventureEvent, fix: PositionFix | null, now: number, options: ClaimOptions = {},
 ): ClaimEligibility {
+  if (!isAdventureEvent(event)) return { eligible: false, reason: 'invalid-event', distanceMeters: null };
+  return getLocationClaimEligibility(event, fix, now, options);
+}
+
+// Cloud map events deliberately omit rewards. This only describes the local
+// location gate; the authenticated server still decides and settles a claim.
+export function getPublicClaimEligibility(
+  event: PublicAdventureEvent, fix: PositionFix | null, now: number, options: ClaimOptions = {},
+): ClaimEligibility {
+  if (!isPublicAdventureEvent(event)) return { eligible: false, reason: 'invalid-event', distanceMeters: null };
+  return getLocationClaimEligibility(event, fix, now, options);
+}
+
+function getLocationClaimEligibility(
+  event: PublicAdventureEvent, fix: PositionFix | null, now: number, options: ClaimOptions,
+): ClaimEligibility {
   let distance: number | null = null;
   const reject = (reason: ClaimRejectionReason): ClaimEligibility => ({ eligible: false, reason, distanceMeters: distance });
-  if (!isAdventureEvent(event)) return reject('invalid-event');
   if (!isTime(now)) return reject('invalid-time');
   if (fix && coordinates(fix.coordinate)) distance = distanceMeters(event.coordinate, fix.coordinate);
   if (now < event.startsAt) return reject('not-started');

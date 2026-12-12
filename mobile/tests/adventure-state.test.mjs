@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  initialAdventureState, adventureReducer, claimAdventureEvent, getClaimEligibility,
+  initialAdventureState, adventureReducer, claimAdventureEvent, getClaimEligibility, getPublicClaimEligibility,
   importServerReceipts, encodeAdventureState, decodeAdventureState, distanceMeters,
   DEFAULT_CLAIM_RULES, getOwnedSetCount, hasOwnedItem,
 } from '../src/adventure-state.ts';
@@ -22,6 +22,59 @@ const envelope = state => ({ version: 1, ...state });
 const encoded = state => JSON.stringify(envelope(state));
 const forestReceipts = () => WARDROBE_ITEMS.filter(item => item.setId === 'forest')
   .map((item, index) => receipt(index + 1, item.id, NOW + index));
+
+test('public cloud events can show position eligibility without exposing or inventing a reward', () => {
+  const { rewardItemId, ...publicEvent } = event();
+  const before = structuredClone(publicEvent);
+  assert.equal(getPublicClaimEligibility(publicEvent, fix(), NOW).eligible, true);
+  assert.deepEqual(publicEvent, before);
+  assert.equal(Object.hasOwn(publicEvent, 'rewardItemId'), false);
+  assert.equal(getClaimEligibility(publicEvent, fix(), NOW).reason, 'invalid-event');
+  const result = localClaim(initialAdventureState, publicEvent);
+  assert.equal(result.status, 'rejected');
+  assert.equal(result.state, initialAdventureState);
+  assert.equal(result.receipt, null);
+});
+
+test('public eligibility still rejects malformed identifiers, geometry, windows and biome tags', () => {
+  const { rewardItemId, ...publicEvent } = event();
+  for (const invalid of [
+    { id: 'bad-id' }, { coordinate: [181, 0] }, { coordinate: [0, NaN] },
+    { coordinate: [0] }, { startsAt: null }, { expiresAt: publicEvent.startsAt },
+    { biome: '' }, { biome: ' forest ' },
+  ]) {
+    assert.deepEqual(getPublicClaimEligibility({ ...publicEvent, ...invalid }, fix(), NOW), {
+      eligible: false, reason: 'invalid-event', distanceMeters: null,
+    });
+  }
+});
+
+test('public and complete events share all physical location and activity gates', () => {
+  const cases = [
+    { position: fix() },
+    { position: null },
+    { position: fix({ coordinate: [COORDINATE[0], COORDINATE[1] + 0.001] }) },
+    { position: fix({ accuracy: DEFAULT_CLAIM_RULES.maxAccuracyMeters }) },
+    { position: fix({ accuracy: DEFAULT_CLAIM_RULES.maxAccuracyMeters + 1 }) },
+    { position: fix({ accuracy: null }) },
+    { position: fix({ timestamp: NOW - DEFAULT_CLAIM_RULES.maxFixAgeMs }) },
+    { position: fix({ timestamp: NOW - DEFAULT_CLAIM_RULES.maxFixAgeMs - 1 }) },
+    { position: fix({ mocked: true }) },
+    { position: fix({ mocked: true }), options: { allowMocked: true } },
+    { position: fix(), eventOverrides: { startsAt: NOW + 1 } },
+    { position: fix(), eventOverrides: { expiresAt: NOW } },
+    { position: fix(), now: NaN },
+  ];
+  for (const entry of cases) {
+    const complete = event(1, 'forest-head', entry.eventOverrides);
+    const { rewardItemId, ...publicEvent } = complete;
+    const now = entry.now === undefined ? NOW : entry.now;
+    assert.deepEqual(
+      getPublicClaimEligibility(publicEvent, entry.position, now, entry.options),
+      getClaimEligibility(complete, entry.position, now, entry.options),
+    );
+  }
+});
 
 test('an empty adventure does not turn the preview art catalog into owned items', () => {
   assert.deepEqual(initialAdventureState, { owned: [], claims: [], wardrobe: initialWardrobeState });
