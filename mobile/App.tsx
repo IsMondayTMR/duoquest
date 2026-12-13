@@ -14,6 +14,7 @@ import { useWardrobe } from './src/useWardrobe';
 import { WardrobeModal } from './src/WardrobeModal';
 import { AVATAR_MAP_IMAGES, avatarLayers } from './src/avatar-assets';
 import { useAdventure } from './src/useAdventure';
+import type { AdventureBackend } from './src/useAdventure';
 import { AdventureSheet, ChestMarkers } from './src/AdventureSheet';
 
 const token = publicMapboxToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN);
@@ -44,11 +45,11 @@ function locationDescription(location: LocationSnapshot) {
   }
 }
 
-function MapScreen() {
+function MapScreen({ backend }: { backend: AdventureBackend }) {
   const insets = useSafeAreaInsets();
   const [state, dispatch] = useReducer(mapReducer, initialMapState);
   const location = useForegroundLocation();
-  const adventure = useAdventure(location.currentFix);
+  const adventure = useAdventure(backend, location.currentFix);
   const [explore, setExplore] = useState<{ selectedId: string | null } | null>(null);
   const wardrobe = useWardrobe();
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
@@ -207,14 +208,14 @@ function MapScreen() {
             ]}
           </Mapbox.ShapeSource>
         )}
-        {!!adventure.chests?.length && <ChestMarkers chests={adventure.chests} onSelect={id => {
+        {!!adventure.chests?.length && <ChestMarkers chests={adventure.chests} practice={adventure.practice} onSelect={id => {
           if (attempt === activeAttempt.current) openAdventure(id);
         }} />}
       </Mapbox.MapView>
 
       <SafeAreaView pointerEvents="box-none" style={styles.overlay} edges={['top', 'left', 'right']}>
         <View style={styles.header} pointerEvents="none">
-          <Text style={styles.brand}>DUOQUEST</Text>
+          <Text style={styles.brand}>DUOQUEST{adventure.practice && ' · 本机练习'}</Text>
           <Text style={styles.subtitle}>{locationSubtitle(location, following)}</Text>
         </View>
 
@@ -273,8 +274,10 @@ function MapScreen() {
   );
 }
 
-export default function App() {
-  return <SafeAreaProvider><MapScreen /></SafeAreaProvider>;
+export function createApp(backend: AdventureBackend) {
+  return function App() {
+    return <SafeAreaProvider><MapScreen backend={backend} /></SafeAreaProvider>;
+  };
 }
 
 const styles = StyleSheet.create({

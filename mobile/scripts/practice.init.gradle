@@ -1,0 +1,16 @@
+// Use a distinct app ID and JS entry so the two builds cannot share a
+// collection. No development certificates or network exceptions are needed.
+gradle.beforeProject { project ->
+    if (project.path != ':app') return
+    project.pluginManager.withPlugin('com.android.application') {
+        project.extensions.getByName('androidComponents').finalizeDsl { android ->
+            if (android.defaultConfig.applicationId != 'com.duoquest.mobile' ||
+                project.findProperty('reactNativeArchitectures') != 'x86_64') {
+                throw new GradleException('Practice is only for the DuoQuest x86_64 emulator build.')
+            }
+            android.buildTypes.release.applicationIdSuffix = '.emulator'
+            android.buildTypes.release.versionNameSuffix = '-emulator'
+            project.extensions.getByName('react').entryFile.set(project.rootProject.file('../index.practice.ts'))
+        }
+    }
+}

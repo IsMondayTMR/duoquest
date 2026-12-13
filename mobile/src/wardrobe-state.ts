@@ -7,7 +7,7 @@ export type WardrobeItem = Readonly<{
   id: string;
   name: string;
   slot: WardrobeSlot;
-  setId: string;
+  setId: keyof typeof SET_LABELS;
   rarity: WardrobeRarity;
   previewOnly: true;
 }>;
@@ -21,6 +21,12 @@ export const SLOT_LABELS: Readonly<Record<WardrobeSlot, string>> = Object.freeze
   head: '头饰', top: '上衣', bottom: '下装', shoes: '鞋子', back: '背饰', hand: '手持物',
 });
 export const FOREST_SET_ID = 'forest';
+export const SET_LABELS = Object.freeze({
+  [FOREST_SET_ID]: '森之精灵', traveler: '初心旅人', cafe: '咖啡旅人',
+});
+export const RARITY_LABELS: Readonly<Record<WardrobeRarity, string>> = Object.freeze({
+  common: '普通', uncommon: '优秀', rare: '稀有', epic: '史诗', legendary: '传说',
+});
 export const WARDROBE_SAVE_VERSION = 1;
 
 // M2 samples are a development preview, not collected or granted inventory.
@@ -36,7 +42,15 @@ export const WARDROBE_ITEMS: readonly WardrobeItem[] = Object.freeze([
 ].map(item => Object.freeze(item) as WardrobeItem));
 
 const itemById = new Map(WARDROBE_ITEMS.map(item => [item.id, item]));
-const FOREST_EFFECT = Object.freeze({ setId: FOREST_SET_ID, name: '森之精灵', effect: 'leaves' as const });
+const FOREST_EFFECT = Object.freeze({ setId: FOREST_SET_ID, name: SET_LABELS[FOREST_SET_ID], effect: 'leaves' as const });
+
+export function formatChestAcquisition(obtainedAt: number, practice: boolean): string {
+  const source = practice ? '练习宝箱' : '探索宝箱';
+  const date = new Date(obtainedAt);
+  if (!Number.isFinite(date.getTime())) return source;
+  // Show the calendar day in the player's local time zone.
+  return `${source} · ${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+}
 
 function makeState(equipped: Record<WardrobeSlot, string | null>): WardrobeState {
   return Object.freeze({ equipped: Object.freeze(equipped) });

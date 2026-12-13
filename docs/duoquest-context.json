@@ -744,19 +744,21 @@
       "as_of": "2026-12-13",
       "status": "in_progress",
       "complete": false,
-      "summary": "M3 开发代码已接入个人收藏和宝箱，开发数据库已部署。已通过本地模拟身份下的收集与恢复测试，尚待云端登录和真机验收。",
+      "summary": "M3 已接入个人收藏与宝箱。独立 Android 模拟器练习版已验证六件收集、穿戴与重启恢复。开发数据库已部署，云端登录、领取与真机验收仍待完成。",
       "implemented": [
         "领取资格按实际位置、时间与报告精度判断",
         "事件回执与单件入库的原子纯状态模型，重复事件保持原奖励",
         "仅拥有可穿戴、严格版本化存档、服务器回执整批校验",
         "Supabase 私有表与 5 个认证 RPC，默认关闭领取，未发布事件",
         "主动开始匿名会话、恢复本机会话、前台定位搜索、宝箱地图标记与领取回执",
-        "云端已拥有衣橱、穿戴写入和同步重试，独立保留本机试穿"
+        "云端已拥有衣橱、穿戴写入和同步重试，独立保留本机试穿",
+        "奖励卡叠加搭配预览、确认拥有后立即穿戴，衣橱显示部位、主题、稀有度、来源和本地首获日期",
+        "独立的模拟器练习入口、六只森林宝箱、套装穿戴和本机进度恢复，练习、试穿和云端收藏互相隔离"
       ],
       "checks": {
         "state_model_tests": 17,
         "database_smoke_tests": 11,
-        "mobile_total_tests": 71,
+        "mobile_total_tests": 79,
         "typescript": "通过",
         "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证",
         "expo_exports": [
@@ -764,12 +766,13 @@
           "iOS"
         ],
         "hosted": "未登录调用 get_adventure_state 返回 401，9 张私有表启用 RLS，匿名登录关闭，未创建测试账号",
-        "android_map_controls": "2026-12-13 Android API 36 x86_64 模拟器，已验证衣架和宝箱入口、读屏标签、箭头请求定位、拖动停止跟随和点击箭头恢复。使用虚拟设备定位，未验证物理真机。"
+        "android_map_controls": "2026-12-13 Android API 36 x86_64 模拟器，已验证衣架和宝箱入口、读屏标签、箭头请求定位、拖动停止跟随和点击箭头恢复。使用虚拟设备定位，未验证物理真机。",
+        "android_practice": "2026年12月13日，Android API 36 x86_64 模拟器已验证前台定位、六只练习宝箱逐件入库、立即穿戴、整套激活、结束进程后恢复和确认清空。静止超过 30 秒后仍可找到下一只宝箱。标准版和练习版分别打包。"
       },
-      "app_integration": "点地图左下角的宝箱图标后主动开始冒险，使用实时前台位置搜索和领取。收藏与穿戴由服务端确认，自由试穿不授予物品。已重建 Android 测试包，iOS JavaScript 打包通过。",
-      "cloud_integration": "用户确认的开发项目已应用 20261213085753_adventure。未登录读取库存返回 401。匿名登录与领取关闭，事件数为 0。",
+      "app_integration": "标准版使用前台定位搜索与领取，收藏和穿戴均由服务端确认。奖励卡可直接穿戴已入库装扮，衣橱记录首获来源和日期。自由试穿独立保存。Android 测试包与双平台 JavaScript 打包通过。",
+      "cloud_integration": "开发项目已应用 20261213085753_adventure。已检查 9 张私有表启用 RLS，5 个接口允许 authenticated 执行，拒绝 anon。未登录读取库存返回 401。匿名登录和领取均关闭，事件和回执均为 0。",
       "remaining_work": [
-        "验证开发项目匿名登录及重启恢复，复核 5 个认证 RPC 的执行权限与并发结算",
+        "验证开发项目匿名登录、重启后会话恢复和登录后的接口调用，补充并发结算测试",
         "审核安全公开的测试地点与掉落池，在单独确认后开放测试领取",
         "验证真机实地定位、领取重试、断网恢复与穿戴持久化"
       ],
@@ -786,8 +789,14 @@
         "mobile/tests/adventure-controller.test.mjs",
         "mobile/scripts/check-adventure.mjs",
         "supabase/migrations/20261213085753_adventure.sql",
-        "supabase/tests/schema.test.mjs"
-      ]
+        "supabase/tests/schema.test.mjs",
+        "mobile/index.practice.ts",
+        "mobile/src/practice-service.ts",
+        "mobile/tests/practice-service.test.mjs",
+        "mobile/scripts/practice.init.gradle",
+        "mobile/start-practice.cmd"
+      ],
+      "practice_integration": "Windows 运行 mobile/start-practice.cmd，点宝箱和“开始练习”。仅独立 x86_64 模拟器包使用本机练习入口，按固定顺序发放六件森林装扮。练习只保存回执与穿戴，不保存坐标或连接云端收藏。"
     }
   },
   "planned_technology": {
@@ -821,9 +830,9 @@
     "source": "用户要求继续M3，并持续维护包含全部设计的PRD，每次改动同步GitHub。",
     "goal": "宝箱、实际位置资格、单件入库、穿戴与重启保存闭环",
     "status": "in_progress",
-    "progress": "M3 开发代码已接入个人收藏和宝箱，开发数据库已部署。已通过本地模拟身份下的收集与恢复测试，尚待云端登录和真机验收。",
+    "progress": "M3 已接入个人收藏与宝箱。独立 Android 模拟器练习版已验证六件收集、穿戴与重启恢复。开发数据库已部署，云端登录、领取与真机验收仍待完成。",
     "artifact": "mobile/dist/DuoQuest-fantasy-test.apk",
-    "next_step": "验证开发项目匿名登录及重启恢复，复核 5 个认证 RPC 的执行权限与并发结算",
+    "next_step": "验证开发项目匿名登录、重启后会话恢复和登录后的接口调用，补充并发结算测试",
     "remaining_checks": [
       "云端Auth/RPC与领取幂等端到端验证",
       "Android物理真机GPS与手势",
@@ -950,6 +959,11 @@
       "date": "2026-12-13",
       "change": "简化地图悬浮按钮与定位提示",
       "impact": "衣架、宝箱与定位箭头取代文字按钮。Android 模拟器验证入口与恢复跟随，71 项移动端测试通过。"
+    },
+    {
+      "date": "2026-12-13",
+      "change": "M3 奖励预览、立即穿戴、衣橱详情与独立模拟器练习版",
+      "impact": "模拟器六件套收集、保存与恢复通过。79 项移动端测试、11 项本地数据库测试通过。练习不向云端发放奖励。"
     }
   ]
 }

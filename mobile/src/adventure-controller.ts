@@ -6,12 +6,16 @@ import type { PositionFix } from './location-controller.ts';
 import { getWardrobeItem } from './wardrobe-state.ts';
 import type { WardrobeAction } from './wardrobe-state.ts';
 
-type Service = {
-  api: ReturnType<typeof createAdventureApi>;
+type Api = ReturnType<typeof createAdventureApi>;
+export type AdventureService = {
+  api: Omit<Api, 'listNearby'> & { listNearby: (fix: PositionFix) => Promise<MapChest[]> };
   cachedUser: () => Promise<string | null>;
   startUser: () => Promise<string>;
-};
-type Operation = 'restore' | 'start' | 'search' | 'claim' | 'equip';
+} & (
+  | { practice: true; endPractice: () => Promise<void> }
+  | { practice?: false; subscribe?: (changed: (id: string | null) => void) => () => void }
+);
+type Operation = 'restore' | 'start' | 'search' | 'claim' | 'equip' | 'endPractice';
 type Snapshot = {
   inventory: AdventureState | null;
   chests: readonly MapChest[] | null;
@@ -24,13 +28,13 @@ const empty: Snapshot = {
   inventory: null, chests: null, reward: null, pending: null, error: null, syncError: null,
 };
 
-export function canSearch(fix: PositionFix | null, now: number): boolean {
-  return !!fix && !fix.mocked && fix.timestamp <= now && now - fix.timestamp <= DEFAULT_CLAIM_RULES.maxFixAgeMs;
+export function canSearch(fix: PositionFix | null, now: number, practice = false): boolean {
+  return !!fix && (!fix.mocked || practice) && fix.timestamp <= now && now - fix.timestamp <= DEFAULT_CLAIM_RULES.maxFixAgeMs;
 }
 
 // Serialize requests so late reads cannot roll back newer equipment or claims.
 // A session change invalidates outstanding responses, even during a write.
-export function createAdventureController(service: Service | null, currentFix: () => PositionFix | null, now = Date.now) {
+export function createAdventureController(service: AdventureService | null, currentFix: () => PositionFix | null, now = Date.now) {
   let snapshot = empty;
   let generation = 0;
   let user: string | null = null;
@@ -44,7 +48,7 @@ export function createAdventureController(service: Service | null, currentFix: (
     user = null;
     update(empty);
   }
-  async function run(operation: Operation, task: (service: Service, current: () => boolean) => Promise<Partial<Snapshot>>) {
+  async function run(operation: Operation, task: (service: AdventureService, current: () => boolean) => Promise<Partial<Snapshot>>) {
     if (!service || snapshot.pending) return;
     const version = generation;
     const current = () => version === generation;
@@ -85,22 +89,30 @@ export function createAdventureController(service: Service | null, currentFix: (
     },
     restore: () => connect(false),
     start: () => connect(true),
+    endPractice() {
+      if (!service?.practice || !snapshot.inventory) return;
+      return run('endPractice', async (_, current) => {
+        await service.endPractice();
+        if (current()) user = null;
+        return empty;
+      });
+    },
     search() {
-      return run('search', async ({ api }) => {
+      return run('search', async ({ api, practice }) => {
         if (!snapshot.inventory || snapshot.syncError) return {};
         const fix = currentFix();
-        if (!fix || !canSearch(fix, now())) throw new AdventureApiError('INVALID_LOCATION');
+        if (!fix || !canSearch(fix, now(), practice)) throw new AdventureApiError('INVALID_LOCATION');
         const chests = await api.listNearby(fix);
         return { chests, reward: null };
       });
     },
     claim(id: string) {
-      return run('claim', async ({ api }, current) => {
+      return run('claim', async ({ api, practice }, current) => {
         const chest = snapshot.chests?.find(item => item.id === id);
         if (!snapshot.inventory || snapshot.syncError || !chest || chest.claimed ||
             snapshot.inventory.claims.some(r => r.eventId === id)) return {};
         const fix = currentFix();
-        if (!fix || !getPublicClaimEligibility(chest, fix, now()).eligible) {
+        if (!fix || !getPublicClaimEligibility(chest, fix, now(), { allowMocked: practice }).eligible) {
           throw new AdventureApiError('INVALID_LOCATION');
         }
         update({ reward: null });

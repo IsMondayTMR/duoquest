@@ -3,12 +3,31 @@ import assert from 'node:assert/strict';
 import {
   WARDROBE_ITEMS, WARDROBE_SLOTS, FOREST_SET_ID, initialWardrobeState,
   wardrobeReducer, getEquippedItems, getSetEquippedCount, getActiveSetEffect,
-  encodeWardrobeState, decodeWardrobeState,
+  encodeWardrobeState, decodeWardrobeState, formatChestAcquisition, RARITY_LABELS, SET_LABELS,
 } from '../src/wardrobe-state.ts';
 
 const wearForest = state => wardrobeReducer(state, { type: 'wear-set', setId: FOREST_SET_ID });
 const equip = (state, itemId) => wardrobeReducer(state, { type: 'equip', itemId });
 const payload = equipped => ({ version: 1, equipped });
+
+test('every item has a localized theme and rarity, including both mixing samples', () => {
+  assert.deepEqual(RARITY_LABELS, {
+    common: '普通', uncommon: '优秀', rare: '稀有', epic: '史诗', legendary: '传说',
+  });
+  for (const { setId, rarity } of WARDROBE_ITEMS) {
+    assert.ok(SET_LABELS[setId]);
+    assert.ok(RARITY_LABELS[rarity]);
+  }
+  assert.equal(SET_LABELS.traveler, '初心旅人');
+  assert.equal(SET_LABELS.cafe, '咖啡旅人');
+});
+
+test('chest provenance distinguishes practice and shows the local acquisition day', () => {
+  const midnight = new Date(2026, 0, 1).getTime();
+  assert.equal(formatChestAcquisition(midnight, false), '探索宝箱 · 2026/1/1');
+  assert.equal(formatChestAcquisition(midnight - 1, true), '练习宝箱 · 2025/12/31');
+  assert.equal(formatChestAcquisition(Number.MAX_SAFE_INTEGER, true), '练习宝箱');
+});
 
 test('empty base is safe, and samples do not claim collected inventory or an active effect', () => {
   assert.equal(WARDROBE_SLOTS.length, 6);

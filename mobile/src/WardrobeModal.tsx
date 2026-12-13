@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AVATAR_MAP_IMAGES, avatarLayers } from './avatar-assets';
-import { getOwnedSetCount, hasOwnedItem } from './adventure-state';
+import { getOwnedSetCount } from './adventure-state';
 import type { AdventureState } from './adventure-state';
-import { FOREST_SET_ID, getActiveSetEffect, getSetEquippedCount, getWardrobeItem, initialWardrobeState, SLOT_LABELS, WARDROBE_ITEMS, WARDROBE_SLOTS } from './wardrobe-state';
+import {
+  FOREST_SET_ID, formatChestAcquisition, getActiveSetEffect, getSetEquippedCount, getWardrobeItem,
+  initialWardrobeState, RARITY_LABELS, SET_LABELS, SLOT_LABELS, WARDROBE_ITEMS, WARDROBE_SLOTS,
+} from './wardrobe-state';
 import type { WardrobeAction, WardrobeSlot, WardrobeState } from './wardrobe-state';
 import type { WardrobeSaveStatus } from './useWardrobe';
 
@@ -22,7 +25,7 @@ type Props = {
   saveStatus: WardrobeSaveStatus; retrySave: () => void;
   cloud?: {
     state: AdventureState; dispatch: (action: WardrobeAction) => void;
-    busy: boolean; error: string | null; retry: () => void;
+    practice: boolean; busy: boolean; error: string | null; retry: () => void;
   };
 };
 
@@ -61,7 +64,9 @@ export function WardrobeModal(props: Props) {
         {cloud && <View style={[styles.tabs, styles.modes]}>
           <Pressable accessibilityRole="tab" accessibilityState={{ selected: !preview }} onPress={() => setPreview(false)}
             style={[styles.tab, !preview && styles.tabActive]}>
-            <Text style={[styles.tabText, !preview && styles.tabTextActive]}>我的收藏 · {cloud.state.owned.length}/{WARDROBE_ITEMS.length}</Text>
+            <Text style={[styles.tabText, !preview && styles.tabTextActive]}>
+              {cloud.practice ? '练习收藏' : '我的收藏'} · {cloud.state.owned.length}/{cloud.practice ? WARDROBE_SLOTS.length : WARDROBE_ITEMS.length}
+            </Text>
           </Pressable>
           <Pressable accessibilityRole="tab" accessibilityState={{ selected: preview }} onPress={() => setPreview(true)}
             style={[styles.tab, preview && styles.tabActive]}>
@@ -70,12 +75,13 @@ export function WardrobeModal(props: Props) {
         </View>}
         {inventory ? <View style={styles.cloudStatus}>
           <Text style={[styles.description, !!inventory.error && styles.error]} accessibilityLiveRegion="polite">
-            {inventory.busy ? '正在同步云端衣橱…' : inventory.error ??
-              (inventory.state.owned.length ? '穿戴会保存到云端，地图角色同步换装。' : '还没有收藏。到达附近的宝箱后，打开宝箱收集装扮。')}
+            {inventory.busy ? '正在更新衣橱…' : inventory.error ?? (inventory.practice
+              ? '练习收藏与穿戴仅保存在本机，地图角色同步换装。'
+              : inventory.state.owned.length ? '穿戴会保存到云端，地图角色同步换装。' : '还没有收藏。到达附近的宝箱后，打开宝箱收集装扮。')}
           </Text>
           {!!inventory.error && !inventory.busy &&
             <Pressable accessibilityRole="button" onPress={inventory.retry} style={styles.secondary}>
-              <Text style={styles.secondaryText}>重试同步</Text>
+              <Text style={styles.secondaryText}>重新读取</Text>
             </Pressable>}
         </View> : <Text style={styles.description}>
           {cloud ? '试穿仅保存在本机，不影响收藏和地图角色。' : '自由试穿六个部位，搭配你的冒险旅装。'}
@@ -110,17 +116,25 @@ export function WardrobeModal(props: Props) {
           <Pressable accessibilityRole="button" accessibilityLabel={`卸下${SLOT_LABELS[slot]}`} disabled={!ready || !equipped}
             onPress={() => dispatch({ type: 'unequip', slot })} style={styles.remove}><Text style={[styles.removeText, (!ready || !equipped) && styles.disabled]}>卸下{SLOT_LABELS[slot]}</Text></Pressable>
         </View>
-        {WARDROBE_ITEMS.filter(item => item.slot === slot).map(item => {
+        {WARDROBE_ITEMS.filter(item => item.slot === slot && (!inventory?.practice || item.setId === FOREST_SET_ID)).map(item => {
           const selected = item.id === state.equipped[slot];
-          const locked = !!inventory && !hasOwnedItem(inventory.state, item.id);
+          const receipt = inventory?.state.owned.find(entry => entry.itemId === item.id);
+          const locked = !!inventory && !receipt;
           const disabled = !ready || locked || selected;
           const action = locked ? '未获得' : selected ? '已穿戴' : '穿戴';
+          const detail = `${SET_LABELS[item.setId]} · ${RARITY_LABELS[item.rarity]}`;
+          const source = inventory && receipt && formatChestAcquisition(receipt.obtainedAt, inventory.practice);
           const sampleState = { equipped: { ...initialWardrobeState.equipped, [slot]: item.id } };
-          return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.name}，${action}`}
+          return <Pressable key={item.id} accessibilityRole="button"
+            accessibilityLabel={[item.name, SLOT_LABELS[slot], detail, source, action].filter(Boolean).join('，')}
             accessibilityState={{ selected, disabled }} disabled={disabled} onPress={() => dispatch({ type: 'equip', itemId: item.id })}
             style={[styles.item, selected && styles.itemActive, locked && styles.itemLocked]}>
             <View style={styles.thumbnail}><AvatarPreview state={sampleState} size={54} /></View>
-            <View style={styles.itemText}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.itemDetail}>{item.setId === FOREST_SET_ID ? '森之精灵' : '跨主题搭配'}</Text></View>
+            <View style={styles.itemText}>
+              <Text style={styles.itemName}>{item.name}</Text>
+              <Text style={styles.itemDetail}>{detail}</Text>
+              {source && <Text style={styles.itemDetail}>{source}</Text>}
+            </View>
             <Text style={[styles.equipText, selected && styles.equippedText]}>{action}</Text>
           </Pressable>;
         })}
@@ -177,7 +191,7 @@ const styles = StyleSheet.create({
   thumbnail: { width: 64, height: 70, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ebeedd', borderRadius: 12 },
   itemText: { flex: 1, gap: 5 },
   itemName: { color: '#36523c', fontSize: 14, fontWeight: '700' },
-  itemDetail: { color: '#8a9177', fontSize: 11 },
+  itemDetail: { color: '#586751', fontSize: 12, lineHeight: 16 },
   equipText: { color: '#60714f', fontSize: 12, paddingHorizontal: 5 },
   equippedText: { color: '#3f703e', fontWeight: '800' },
   save: { color: '#71816a', fontSize: 11, textAlign: 'center', marginTop: 8, lineHeight: 17 },

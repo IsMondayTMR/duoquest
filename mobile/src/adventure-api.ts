@@ -33,6 +33,8 @@ const SAFE_ERRORS: Record<string, string> = {
   AUTH_UNAVAILABLE: '暂时无法开始冒险，请稍后重试。',
   ANONYMOUS_DISABLED: '冒险服务尚未开启匿名登录，可继续浏览地图和自由试穿。',
   CONFIG_REQUIRED: '请先配置冒险服务连接。',
+  PRACTICE_READ_FAILED: '无法读取本机练习记录，请重试。',
+  PRACTICE_WRITE_FAILED: '本机练习记录未能保存，请重试。',
 };
 
 export class AdventureApiError extends Error {

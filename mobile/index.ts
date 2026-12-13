@@ -1,4 +1,5 @@
 import { registerRootComponent } from 'expo';
-import App from './App';
+import { createApp } from './App';
+import { cloudAdventure } from './src/supabase';
 
-registerRootComponent(App);
+registerRootComponent(createApp(cloudAdventure));

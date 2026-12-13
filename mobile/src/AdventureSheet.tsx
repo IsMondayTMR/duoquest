@@ -1,22 +1,26 @@
-import React, { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Mapbox from '@rnmapbox/maps';
 import type { MapChest } from './adventure-api';
 import { canSearch } from './adventure-controller';
-import { getPublicClaimEligibility } from './adventure-state';
+import { getOwnedSetCount, getPublicClaimEligibility, hasOwnedItem } from './adventure-state';
 import type { ClaimRejectionReason } from './adventure-state';
 import type { LocationSnapshot } from './location-controller';
 import type { useAdventure } from './useAdventure';
-import { getWardrobeItem } from './wardrobe-state';
+import { AvatarPreview } from './WardrobeModal';
+import {
+  FOREST_SET_ID, getActiveSetEffect, getWardrobeItem, RARITY_LABELS, SET_LABELS,
+  SLOT_LABELS, wardrobeReducer, WARDROBE_SLOTS,
+} from './wardrobe-state';
 
 const icons = {
   'dq-chest': require('../assets/map/chest.png'),
   'dq-open': require('../assets/map/chest-open.png'),
 };
 
-export function ChestMarkers({ chests, onSelect }: {
-  chests: readonly MapChest[]; onSelect: (id: string) => void;
+export function ChestMarkers({ chests, practice, onSelect }: {
+  chests: readonly MapChest[]; practice: boolean; onSelect: (id: string) => void;
 }) {
   return <>
     <Mapbox.Images images={icons} />
@@ -31,6 +35,7 @@ export function ChestMarkers({ chests, onSelect }: {
       }}>
       <Mapbox.SymbolLayer id="chest-icons" style={{
         iconImage: ['get', 'icon'], iconSize: 0.30, iconAllowOverlap: true, iconIgnorePlacement: true,
+        iconOffset: practice ? [155, 0] : [0, 0],
       }} />
     </Mapbox.ShapeSource>
   </>;
@@ -58,9 +63,35 @@ function Action({ label, onPress, disabled = false }: { label: string; onPress: 
   </Pressable>;
 }
 
+function RewardCard({ adventure }: Pick<Props, 'adventure'>) {
+  const { controller, inventory, reward, pending, syncError } = adventure;
+  const item = getWardrobeItem(reward?.receipt.itemId ?? null);
+  if (!reward || !inventory || !item) return null;
+  const action = { type: 'equip' as const, itemId: item.id };
+  const equipped = inventory.wardrobe.equipped[item.slot] === item.id;
+  const owned = hasOwnedItem(inventory, item.id);
+  return <View style={[styles.row, styles.reward]}>
+    <AvatarPreview state={wardrobeReducer(inventory.wardrobe, action)} size={84} />
+    <View style={[styles.grow, styles.rewardInfo]}>
+      <Text accessibilityLiveRegion="polite" style={styles.kicker}>
+        {reward.idempotent ? '已领取' : reward.alreadyOwned ? '已拥有这件装扮' : '获得新装扮'}
+      </Text>
+      <Text style={styles.name}>{item.name}</Text>
+      <Text style={styles.detail}>{SET_LABELS[item.setId]} · {SLOT_LABELS[item.slot]} · {RARITY_LABELS[item.rarity]}</Text>
+      {equipped ? <Text style={styles.link}>已穿戴 ✓</Text> :
+        !owned || syncError ? <Text style={styles.link}>等待收藏同步</Text> :
+        <Action label={pending === 'equip' ? '穿戴中…' : '立即穿戴'} disabled={!!pending} onPress={() => controller.equip(action)} />}
+    </View>
+  </View>;
+}
+
 export function AdventureSheet({ adventure, location, selectedId, onLocate, onClose, onWardrobe }: Props) {
-  const { config, controller, pending, inventory, error, syncError, reward, chests } = adventure;
+  const { config, controller, pending, inventory, error, syncError, reward, chests, practice } = adventure;
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (reward || error || syncError) scroll.current?.scrollTo({ y: 0 });
+  }, [reward, error, syncError]);
   const [, tick] = useState(0);
   useEffect(() => {
     if (!inventory) return;
@@ -74,7 +105,14 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
   const busy = !!pending;
   const selected = chests?.find(item => item.id === selectedId);
   const ordered = selected && chests ? [selected, ...chests.filter(item => item !== selected)] : chests;
-  const ready = canSearch(fix, now);
+  const ready = canSearch(fix, now, practice);
+  const complete = practice && inventory && getOwnedSetCount(inventory) === WARDROBE_SLOTS.length;
+  const wearingSet = !!inventory && !!getActiveSetEffect(inventory.wardrobe);
+  const practiceChest = practice && chests?.find(chest => !chest.claimed);
+  const showSearch = !practiceChest ||
+    getPublicClaimEligibility(practiceChest, fix, now, { allowMocked: true }).reason === 'too-far';
+  const searchLabel = practice ? (inventory?.owned.length ? '寻找下一只宝箱' : '寻找练习宝箱') :
+    chests ? '刷新附近宝箱' : '搜索附近宝箱';
   return <Modal transparent animationType="slide" onRequestClose={onClose}>
     <View style={styles.scrim}>
       <Pressable accessibilityLabel="关闭冒险面板" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
@@ -82,15 +120,19 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
         <View style={styles.row}>
           <Image source={icons['dq-chest']} style={styles.icon} />
           <View style={styles.grow}>
-            <Text style={styles.kicker}>DUOQUEST　/　探索</Text>
-            <Text style={styles.title}>{inventory ? '附近的宝箱' : '开启冒险'}</Text>
+            <Text style={styles.kicker}>DUOQUEST　/　{practice ? '本机练习' : '探索'}</Text>
+            <Text style={styles.title}>{practice ? '森林寻宝' : inventory ? '附近的宝箱' : '开启冒险'}</Text>
           </View>
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}><Text style={styles.link}>返回地图</Text></Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView ref={scroll} contentContainerStyle={styles.content}>
           {config !== 'configured' ? <Text style={styles.body}>
             {config === 'missing' ? '尚未连接冒险服务。' : '冒险服务配置无效。'}请检查 Supabase 网址和公开密钥。仍可浏览地图和自由试穿。
-          </Text> : !inventory ? <>
+          </Text> : practice && !inventory ? <>
+            <Text style={styles.body}>在模拟器上开启六只练习宝箱，收齐「森之精灵」。使用模拟器的前台位置，无需实际移动。</Text>
+            <Text style={styles.body}>练习收藏只保存在本机，不会创建账号或同步到云端。</Text>
+            <Action label={busy ? '读取中…' : '开始练习'} disabled={busy} onPress={controller.start} />
+          </> : !inventory ? <>
             <Text style={styles.body}>开始后会创建或恢复匿名身份，在云端保存收藏与穿戴。清除应用数据或更换设备可能失去该身份。</Text>
             <Text style={styles.body}>搜索和领取时才会向冒险服务发送当前位置。自由试穿不会加入收藏。</Text>
             <Action label={pending === 'restore' ? '正在恢复…' : busy ? '正在连接…' : '开始冒险'} disabled={busy} onPress={controller.start} />
@@ -98,29 +140,34 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
           </> : <>
             <View style={styles.summary}>
               <Pressable accessibilityRole="button" disabled={busy} onPress={controller.restore} style={styles.sync}>
-                <Text style={styles.link}>已收藏 {inventory.owned.length} 件 · {pending === 'restore' ? '同步中…' : '刷新收藏'}</Text>
+                <Text style={styles.link}>{practice ? '练习收藏 ' + inventory.owned.length + '/6' : '已收藏 ' + inventory.owned.length + ' 件'} · {pending === 'restore' ? '读取中…' : '刷新'}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={onWardrobe} style={styles.close}>
                 <Text style={styles.link}>前往衣橱　›</Text>
               </Pressable>
             </View>
-            {!!reward && <Text accessibilityLiveRegion="polite" style={styles.reward}>
-              {reward.idempotent ? '已领取' : reward.alreadyOwned ? '已拥有这件装扮' : '获得新装扮'} · {getWardrobeItem(reward.receipt.itemId)?.name}
-            </Text>}
+            <RewardCard adventure={adventure} />
             {syncError ? <Action label={busy ? '同步中…' : '重新读取收藏'} disabled={busy} onPress={controller.restore} /> :
+              complete ? <>
+                <Text style={styles.name}>{wearingSet ? '森林微光已激活' : '森之精灵 · 六件已集齐'}</Text>
+                {!wearingSet && <Action label="穿齐森之精灵" disabled={busy}
+                  onPress={() => controller.equip({ type: 'wear-set', setId: FOREST_SET_ID })} />}
+              </> :
               ready ? <>
-                <Text style={styles.body}>搜索当前位置周围 1 公里。请留意周围环境，只在安全、开放的公共区域停下领取。</Text>
-                <Action label={pending === 'search' ? '搜索中…' : chests ? '刷新附近宝箱' : '搜索附近宝箱'}
-                  onPress={controller.search} disabled={busy} />
+                {!practice && <Text style={styles.body}>搜索当前位置周围 1 公里。请留意周围环境，只在安全、开放的公共区域停下领取。</Text>}
+                {showSearch && <Action label={pending === 'search' ? '搜索中…' : searchLabel}
+                  onPress={controller.search} disabled={busy} />}
               </> : <>
-                <Text style={styles.body}>{fix?.mocked ? '模拟位置无法搜索或领取宝箱。' : fix ? '位置已过期，请重新定位。' : '搜索需要前台定位，拖动地图或浏览示例区域不会改变领取资格。'}</Text>
-                <Action label={blocked ? '打开应用设置' : locating ? '正在定位…' : '使用我的位置'} disabled={busy || locating} onPress={onLocate} />
+                <Text style={styles.body}>{fix?.mocked && !practice ? '模拟位置无法搜索或领取宝箱。' : fix ? '位置已过期，请重新定位。' :
+                  practice ? '练习需要模拟器的前台位置，无需实际移动。' : '搜索需要前台定位，拖动地图或浏览示例区域不会改变领取资格。'}</Text>
+                <Action label={blocked ? '打开应用设置' : locating ? '正在定位…' : practice ? '定位模拟器' : '使用我的位置'} disabled={busy || locating} onPress={onLocate} />
               </>}
           </>}
           {!!(error || syncError) && <Text accessibilityLiveRegion="polite" style={styles.error}>{syncError ?? error}</Text>}
-          {ordered?.length === 0 && !pending && !error && <Text style={styles.body}>附近暂无开放的宝箱。</Text>}
+          {ordered?.length === 0 && !complete && !pending && !error && <Text style={styles.body}>附近暂无开放的宝箱。</Text>}
           {ordered?.map(chest => {
-            const gate = getPublicClaimEligibility(chest, fix, now);
+            if (practice && chest.claimed) return null;
+            const gate = getPublicClaimEligibility(chest, fix, now, { allowMocked: practice });
             const receipt = inventory?.claims.find(item => item.eventId === chest.id);
             const item = getWardrobeItem(receipt?.itemId ?? null);
             return <View key={chest.id} style={[styles.card, chest === selected && styles.selected]}>
@@ -128,7 +175,7 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
                 <Image source={icons[chest.claimed ? 'dq-open' : 'dq-chest']} style={styles.icon} />
                 <View style={styles.grow}>
                   <Text style={styles.name}>{chest.title}</Text>
-                  <Text style={styles.body}>{chest.isDevelopment ? '开发测试 · ' : ''}{gate.distanceMeters === null ? '暂无距离' : `约 ${Math.round(gate.distanceMeters)} 米`}</Text>
+                  <Text style={styles.body}>{practice ? '仅本机 · 无需移动' : (chest.isDevelopment ? '开发测试 · ' : '') + (gate.distanceMeters === null ? '暂无距离' : `约 ${Math.round(gate.distanceMeters)} 米`)}</Text>
                 </View>
               </View>
               {!!chest.safeLabel && <Text style={styles.body}>{chest.safeLabel}</Text>}
@@ -137,6 +184,13 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
                   disabled={!gate.eligible || busy || !!syncError} onPress={() => controller.claim(chest.id)} />}
             </View>;
           })}
+          {practice && inventory && <Pressable disabled={busy} accessibilityRole="button" style={styles.restart} onPress={() =>
+            Alert.alert('清空练习记录？', '将清除本机的练习收藏和穿戴，保留自由试穿。想稍后继续，请取消并返回地图。', [
+              { text: '取消', style: 'cancel' },
+              { text: '确认清空', style: 'destructive', onPress: controller.endPractice },
+            ])}>
+            <Text style={styles.link}>清空练习记录</Text>
+          </Pressable>}
         </ScrollView>
       </View>
     </View>
@@ -162,7 +216,10 @@ const styles = StyleSheet.create({
   actionText: { color: '#fff9e8', fontSize: 14, fontWeight: '700' },
   disabled: { backgroundColor: '#748375' },
   error: { color: '#913d27', lineHeight: 21 },
-  reward: { color: '#745319', backgroundColor: '#faebba', borderRadius: 12, padding: 14, fontWeight: '700' },
+  reward: { backgroundColor: '#faedc6', borderColor: '#e5cb8e', borderWidth: 1, borderRadius: 18, padding: 14 },
+  rewardInfo: { gap: 6 },
+  detail: { color: '#675530', fontSize: 13, lineHeight: 18 },
+  restart: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: '#fffdf5', borderWidth: 1, borderColor: '#e4dbbf', borderRadius: 18, padding: 14, gap: 10 },
   selected: { borderColor: '#b6862d', borderWidth: 2 },
 });
