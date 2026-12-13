@@ -12,16 +12,27 @@
 
 所有角色层使用256×320透明画布和脚底锚点(128,284)，以固定顺序叠加：背饰→基底→鞋子→下装→上衣→头饰→手持→效果。预合成图片仅用于美术检查，运行时使用独立部件。
 
-穿戴通过 `expo-file-system` 保存在应用私有文档目录，主记录和备份均使用严格版本化格式。成功替换前保留上一份有效记录，主记录损坏时尝试备份恢复；失败会显示重试入口。这里保存的是本机试穿配置，未实现探索获得、账号库存、云同步或正式发布内容量。部件均为技术原型。
+试穿通过 `expo-file-system` 保存在应用私有文档目录，主记录和备份均使用严格版本化格式。成功替换前保留上一份有效记录，主记录损坏时尝试备份恢复。试穿从不写入个人收藏。部件均为技术原型。
+
+## M3 开发版
+
+在本机 `.env` 中设置 `EXPO_PUBLIC_SUPABASE_URL` 与 `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`。只使用可公开的客户端密钥。未配置时仍可使用地图和自由试穿。旧 APK 需重新构建，不能用它验证 M3。
+
+1. 点击“探索”→“开始冒险”创建或恢复匿名身份。启动时只尝试恢复已有会话。清除应用数据或更换设备可能丢失匿名身份。
+2. 授权前台定位后点击“搜索附近宝箱”。仅在搜索与领取时向冒险服务提交实时位置。地图拖动、示例区域和模拟定位不能授予领取资格。
+3. 从列表或地图选择宝箱。客户端在点击时重新判断距离、精度、时效和活动时间，服务端负责最终结算。已领取的宝箱显示绿色打开图标。若断网可刷新收藏或重试同一宝箱。
+4. 进入衣橱的“我的收藏”穿戴已拥有部件。以服务端返回的穿戴更新地图，保存失败后先重新同步确认结果。“自由试穿”仍只写本机记录，连接收藏后不再影响地图角色。
+
+在 `mobile/` 运行 `node --env-file=.env scripts/check-adventure.mjs` 检查匿名登录开关和未登录访问限制。另加 `--create-test-user` 会在允许匿名登录的项目创建一个持久的测试账号，仅在获准时使用。当前开发项目未开放匿名登录或领取，详见[服务状态](../supabase/README.md)。
 
 ## 安装与检查
 
 需要 Node.js 22.19+、pnpm 11.25.0。
 
 ```powershell
-cd D:\agents\duoquest\mobile
+cd mobile
 pnpm install
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # 在 .env 填写 EXPO_PUBLIC_MAPBOX_TOKEN=pk.你的公开token
 pnpm check:env
 pnpm check:mapbox
@@ -34,10 +45,10 @@ pnpm check:expo
 
 ## 设备运行
 
-这台 Windows 工作区已备好工具链和0.4.1安装包。在 PowerShell 中运行：
+本机已有工具链和安装包时，在仓库根目录使用 PowerShell 运行：
 
 ```powershell
-cd D:\agents\duoquest\mobile
+cd mobile
 .\start-duoquest.cmd
 ```
 
@@ -49,10 +60,11 @@ Mapbox 包含原生代码，需要 Development Build；Expo Go 不支持。
 
 ### Windows 工作区内构建
 
-仓库提供本地工具链脚本，下载文件会校验官方哈希。JDK、SDK 存放在项目 `.tools`，缓存存放 `.cache`；环境变量只在当前进程内设置。
+仓库提供本地工具链脚本，下载文件会校验官方哈希。JDK、SDK 存放在项目 `.tools`，缓存存放 `.cache`；环境变量只在当前进程内设置。首次克隆或原生配置变更后，需要生成 Android 工程。
 
 ```powershell
 .\scripts\setup-android.ps1
+pnpm exec expo prebuild --platform android --no-install
 .\scripts\build-android.ps1
 ```
 

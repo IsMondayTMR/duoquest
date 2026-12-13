@@ -136,7 +136,7 @@ function getLocationClaimEligibility(
   if (!coordinates(fix.coordinate) || !isTime(fix.timestamp) || typeof fix.mocked !== 'boolean') return reject('invalid-fix');
   if (fix.timestamp > now || now - fix.timestamp > DEFAULT_CLAIM_RULES.maxFixAgeMs) return reject('stale-fix');
   if (fix.accuracy === null) return reject('accuracy-unavailable');
-  if (typeof fix.accuracy !== 'number' || !Number.isFinite(fix.accuracy) || fix.accuracy < 0) return reject('invalid-fix');
+  if (typeof fix.accuracy !== 'number' || !Number.isFinite(fix.accuracy) || fix.accuracy <= 0) return reject('invalid-fix');
   if (fix.accuracy > DEFAULT_CLAIM_RULES.maxAccuracyMeters) return reject('inaccurate-fix');
   if (fix.mocked && options.allowMocked !== true) return reject('mocked-fix');
   if (distance === null || distance > DEFAULT_CLAIM_RULES.maxDistanceMeters) return reject('too-far');

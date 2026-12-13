@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AVATAR_MAP_IMAGES, avatarLayers } from './avatar-assets';
-import { FOREST_SET_ID, getActiveSetEffect, getSetEquippedCount, SLOT_LABELS, WARDROBE_ITEMS, WARDROBE_SLOTS } from './wardrobe-state';
+import { getOwnedSetCount, hasOwnedItem } from './adventure-state';
+import type { AdventureState } from './adventure-state';
+import { FOREST_SET_ID, getActiveSetEffect, getSetEquippedCount, getWardrobeItem, initialWardrobeState, SLOT_LABELS, WARDROBE_ITEMS, WARDROBE_SLOTS } from './wardrobe-state';
 import type { WardrobeAction, WardrobeSlot, WardrobeState } from './wardrobe-state';
 import type { WardrobeSaveStatus } from './useWardrobe';
 
@@ -18,10 +20,34 @@ type Props = {
   visible: boolean; onClose: () => void; state: WardrobeState;
   dispatch: (action: WardrobeAction) => void; ready: boolean;
   saveStatus: WardrobeSaveStatus; retrySave: () => void;
+  cloud?: {
+    state: AdventureState; dispatch: (action: WardrobeAction) => void;
+    busy: boolean; error: string | null; retry: () => void;
+  };
 };
 
-export function WardrobeModal({ visible, onClose, state, dispatch, ready, saveStatus, retrySave }: Props) {
-  const [slot, setSlot] = useState<WardrobeSlot>('head');
+export function WardrobeModal(props: Props) {
+  const { visible, onClose, saveStatus, retrySave, cloud } = props;
+  const [preview, setPreview] = useState(false);
+  const [selectedSlot, setSlot] = useState<WardrobeSlot>();
+  const connected = !!cloud;
+  useEffect(() => {
+    if (!visible || !connected) {
+      setPreview(false);
+      setSlot(undefined);
+    }
+  }, [visible, connected]);
+
+  const inventory = preview ? undefined : cloud;
+  const state = inventory?.state.wardrobe ?? props.state;
+  const dispatch = inventory?.dispatch ?? props.dispatch;
+  const ready = inventory ? !inventory.busy && !inventory.error : props.ready;
+  // The server orders owned items by acquisition time, oldest first.
+  const latestItem = cloud && cloud.state.owned[cloud.state.owned.length - 1];
+  const slot = selectedSlot ?? getWardrobeItem(latestItem?.itemId ?? null)?.slot ?? 'head';
+  const collected = inventory && getOwnedSetCount(inventory.state, FOREST_SET_ID);
+  const fullSet = collected === undefined || collected === WARDROBE_SLOTS.length;
+  const canClear = ready && Object.values(state.equipped).some(Boolean);
   const count = getSetEquippedCount(state);
   const effect = getActiveSetEffect(state);
   const equipped = WARDROBE_ITEMS.find(item => item.id === state.equipped[slot]);
@@ -32,47 +58,81 @@ export function WardrobeModal({ visible, onClose, state, dispatch, ready, saveSt
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}><Text style={styles.closeText}>返回地图</Text></Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.description}>自由试穿六个部位，搭配你的冒险旅装。</Text>
+        {cloud && <View style={[styles.tabs, styles.modes]}>
+          <Pressable accessibilityRole="tab" accessibilityState={{ selected: !preview }} onPress={() => setPreview(false)}
+            style={[styles.tab, !preview && styles.tabActive]}>
+            <Text style={[styles.tabText, !preview && styles.tabTextActive]}>我的收藏 · {cloud.state.owned.length}/{WARDROBE_ITEMS.length}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="tab" accessibilityState={{ selected: preview }} onPress={() => setPreview(true)}
+            style={[styles.tab, preview && styles.tabActive]}>
+            <Text style={[styles.tabText, preview && styles.tabTextActive]}>自由试穿</Text>
+          </Pressable>
+        </View>}
+        {inventory ? <View style={styles.cloudStatus}>
+          <Text style={[styles.description, !!inventory.error && styles.error]} accessibilityLiveRegion="polite">
+            {inventory.busy ? '正在同步云端衣橱…' : inventory.error ??
+              (inventory.state.owned.length ? '穿戴会保存到云端，地图角色同步换装。' : '还没有收藏。到达附近的宝箱后，打开宝箱收集装扮。')}
+          </Text>
+          {!!inventory.error && !inventory.busy &&
+            <Pressable accessibilityRole="button" onPress={inventory.retry} style={styles.secondary}>
+              <Text style={styles.secondaryText}>重试同步</Text>
+            </Pressable>}
+        </View> : <Text style={styles.description}>
+          {cloud ? '试穿仅保存在本机，不影响收藏和地图角色。' : '自由试穿六个部位，搭配你的冒险旅装。'}
+        </Text>}
         <View style={[styles.stage, effect && styles.stageActive]} accessibilityLabel="当前穿戴角色预览">
           <View style={styles.halo} />
           <AvatarPreview state={state} />
-          <Text style={styles.setName}>森之精灵 · {count}/6</Text>
+          <Text style={styles.setName}>森之精灵 · 已穿戴 {count}/6</Text>
           <Text style={[styles.effect, effect && styles.effectActive]} accessibilityLiveRegion="polite">
             {effect ? '森林微光已激活' : '穿齐六件，点亮森林微光'}
           </Text>
         </View>
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button" disabled={!ready} onPress={() => dispatch({ type: 'wear-set', setId: FOREST_SET_ID })} style={[styles.primary, !ready && styles.disabled]}><Text style={styles.primaryText}>穿齐森之精灵</Text></Pressable>
-          <Pressable accessibilityRole="button" disabled={!ready} onPress={() => dispatch({ type: 'clear' })} style={styles.secondary}><Text style={styles.secondaryText}>全部卸下</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={!ready || !fullSet} onPress={() => dispatch({ type: 'wear-set', setId: FOREST_SET_ID })}
+            style={[styles.primary, (!ready || !fullSet) && styles.disabled]}>
+            <Text style={styles.primaryText}>{fullSet ? '穿齐森之精灵' : `森之精灵 · 已收集 ${collected}/6`}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={!canClear} onPress={() => dispatch({ type: 'clear' })} style={[styles.secondary, !canClear && styles.disabled]}><Text style={styles.secondaryText}>全部卸下</Text></Pressable>
         </View>
         <View style={styles.tabs}>
-          {WARDROBE_SLOTS.map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: value === slot }}
-            onPress={() => setSlot(value)} style={[styles.tab, value === slot && styles.tabActive]}>
-            <Text style={[styles.tabText, value === slot && styles.tabTextActive]}>{SLOT_LABELS[value]}</Text>
-          </Pressable>)}
+          {WARDROBE_SLOTS.map(value => {
+            const owned = inventory?.state.owned.some(receipt => getWardrobeItem(receipt.itemId)?.slot === value);
+            return <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: value === slot }}
+              accessibilityLabel={SLOT_LABELS[value] + (owned ? '，已有收藏' : '')}
+              onPress={() => setSlot(value)} style={[styles.tab, value === slot && styles.tabActive]}>
+              <Text style={[styles.tabText, value === slot && styles.tabTextActive]}>{SLOT_LABELS[value]}</Text>
+              {owned && <View style={styles.collectedMark} />}
+            </Pressable>;
+          })}
         </View>
         <View style={styles.slotHeader}><Text style={styles.sectionTitle}>{SLOT_LABELS[slot]}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={`卸下${SLOT_LABELS[slot]}`} disabled={!ready || !equipped}
-            onPress={() => dispatch({ type: 'unequip', slot })} style={styles.remove}><Text style={[styles.removeText, !equipped && styles.disabled]}>卸下{SLOT_LABELS[slot]}</Text></Pressable>
+            onPress={() => dispatch({ type: 'unequip', slot })} style={styles.remove}><Text style={[styles.removeText, (!ready || !equipped) && styles.disabled]}>卸下{SLOT_LABELS[slot]}</Text></Pressable>
         </View>
         {WARDROBE_ITEMS.filter(item => item.slot === slot).map(item => {
           const selected = item.id === state.equipped[slot];
-          const sampleState = { equipped: { head: null, top: null, bottom: null, shoes: null, back: null, hand: null, [slot]: item.id } } as WardrobeState;
-          return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.name}，${selected ? '已穿戴' : '穿戴'}`}
-            accessibilityState={{ selected, disabled: !ready }} disabled={!ready} onPress={() => dispatch({ type: 'equip', itemId: item.id })}
-            style={[styles.item, selected && styles.itemActive]}>
+          const locked = !!inventory && !hasOwnedItem(inventory.state, item.id);
+          const disabled = !ready || locked || selected;
+          const action = locked ? '未获得' : selected ? '已穿戴' : '穿戴';
+          const sampleState = { equipped: { ...initialWardrobeState.equipped, [slot]: item.id } };
+          return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.name}，${action}`}
+            accessibilityState={{ selected, disabled }} disabled={disabled} onPress={() => dispatch({ type: 'equip', itemId: item.id })}
+            style={[styles.item, selected && styles.itemActive, locked && styles.itemLocked]}>
             <View style={styles.thumbnail}><AvatarPreview state={sampleState} size={54} /></View>
-            <View style={styles.itemText}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.itemDetail}>{item.setId === FOREST_SET_ID ? '森之精灵' : '跨主题搭配预览'}</Text></View>
-            <Text style={[styles.equipText, selected && styles.equippedText]}>{selected ? '已穿戴' : '穿戴'}</Text>
+            <View style={styles.itemText}><Text style={styles.itemName}>{item.name}</Text><Text style={styles.itemDetail}>{item.setId === FOREST_SET_ID ? '森之精灵' : '跨主题搭配'}</Text></View>
+            <Text style={[styles.equipText, selected && styles.equippedText]}>{action}</Text>
           </Pressable>;
         })}
-        <Text style={styles.save} accessibilityLiveRegion="polite">{
-          saveStatus === 'loading' ? '正在读取本机穿戴…' : saveStatus === 'saved' ? '穿戴已保存在本机' :
-          saveStatus === 'recovered' ? '已从备份恢复穿戴，重新搭配可保存。' :
-          saveStatus === 'save-error' ? '穿戴暂未保存，请重试。' : saveStatus === 'load-error' ? '本机记录无法读取，已恢复基础角色。重新搭配可保存。' : '更换装扮后自动保存到本机'
-        }</Text>
-        {saveStatus === 'save-error' && <Pressable accessibilityRole="button" onPress={retrySave} style={styles.retry}><Text style={styles.secondaryText}>重试保存</Text></Pressable>}
-        <Text style={styles.note}>开发预览 · 原型部件可自由试穿，尚未接入探索获得与个人库存。</Text>
+        {!inventory && <>
+          <Text style={styles.save} accessibilityLiveRegion="polite">{
+            saveStatus === 'loading' ? '正在读取本机穿戴…' : saveStatus === 'saved' ? '穿戴已保存在本机' :
+            saveStatus === 'recovered' ? '已从备份恢复穿戴，重新搭配可保存。' :
+            saveStatus === 'save-error' ? '穿戴暂未保存，请重试。' : saveStatus === 'load-error' ? '本机记录无法读取，已恢复基础角色。重新搭配可保存。' : '更换装扮后自动保存到本机'
+          }</Text>
+          {saveStatus === 'save-error' && <Pressable accessibilityRole="button" onPress={retrySave} style={styles.retry}><Text style={styles.secondaryText}>重试保存</Text></Pressable>}
+          <Text style={styles.note}>开发预览 · 试穿不会解锁收藏。</Text>
+        </>}
       </ScrollView>
     </SafeAreaView>
   </Modal>;
@@ -86,7 +146,10 @@ const styles = StyleSheet.create({
   close: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: '#e7ebde' },
   closeText: { color: '#345747', fontWeight: '700', fontSize: 12 },
   content: { paddingHorizontal: 20, paddingBottom: 28 },
-  description: { color: '#687564', fontSize: 13, marginBottom: 12 },
+  description: { color: '#586751', fontSize: 13, lineHeight: 19, marginBottom: 12, flexShrink: 1 },
+  modes: { marginBottom: 10 },
+  cloudStatus: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 4 },
+  error: { color: '#963b25' },
   stage: { backgroundColor: '#eceddd', borderRadius: 24, alignItems: 'center', paddingVertical: 8, overflow: 'hidden', borderWidth: 1, borderColor: '#dfe4ce' },
   stageActive: { backgroundColor: '#e3edcf', borderColor: '#a4bd7a' },
   halo: { position: 'absolute', width: 184, height: 184, borderRadius: 92, top: 20, backgroundColor: '#fff7dbb0' },
@@ -101,6 +164,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', padding: 4, backgroundColor: '#e7e9dc', borderRadius: 12 },
   tab: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
   tabActive: { backgroundColor: '#fffdf4' },
+  collectedMark: { position: 'absolute', bottom: 5, width: 12, height: 3, borderRadius: 2, backgroundColor: '#778f4e' },
   tabText: { fontSize: 12, color: '#70806c' },
   tabTextActive: { color: '#315a44', fontWeight: '800' },
   slotHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
@@ -109,6 +173,7 @@ const styles = StyleSheet.create({
   removeText: { color: '#788365', fontSize: 12 },
   item: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fffdf5', borderWidth: 1, borderColor: '#e5e5d5', borderRadius: 16, padding: 10, gap: 12, marginBottom: 8 },
   itemActive: { borderColor: '#789963', backgroundColor: '#f1f5e7' },
+  itemLocked: { backgroundColor: '#efece2', borderColor: '#e7e4d9' },
   thumbnail: { width: 64, height: 70, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ebeedd', borderRadius: 12 },
   itemText: { flex: 1, gap: 5 },
   itemName: { color: '#36523c', fontSize: 14, fontWeight: '700' },

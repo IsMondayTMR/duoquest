@@ -81,6 +81,8 @@ test('invalid request fields fail before calling the remote service', async () =
   await assert.rejects(api.listNearby(fix, 10001), rejected);
   await assert.rejects(api.claimChest('not-an-event', fix), rejected);
   await assert.rejects(api.claimChest(eventA, { ...fix, accuracy: null }), rejected);
+  await assert.rejects(api.claimChest(eventA, { ...fix, accuracy: 0 }), rejected);
+  await assert.rejects(api.claimChest(eventA, { ...fix, mocked: true }), rejected);
   await assert.rejects(api.equipCosmetic('top', 'forest-head'), rejected);
   await assert.rejects(api.equipOutfit({ ...allEmpty, head: 'forest-top' }), rejected);
   assert.equal(calls, 0);

@@ -13,6 +13,8 @@ import type { CameraSnapshot } from './src/map-theme';
 import { useWardrobe } from './src/useWardrobe';
 import { WardrobeModal } from './src/WardrobeModal';
 import { AVATAR_MAP_IMAGES, avatarLayers } from './src/avatar-assets';
+import { useAdventure } from './src/useAdventure';
+import { AdventureSheet, ChestMarkers } from './src/AdventureSheet';
 
 const token = publicMapboxToken(process.env.EXPO_PUBLIC_MAPBOX_TOKEN);
 if (token) Mapbox.setAccessToken(token);
@@ -43,6 +45,8 @@ function MapScreen() {
   const insets = useSafeAreaInsets();
   const [state, dispatch] = useReducer(mapReducer, initialMapState);
   const location = useForegroundLocation();
+  const adventure = useAdventure(location.currentFix);
+  const [explore, setExplore] = useState<{ selectedId: string | null } | null>(null);
   const wardrobe = useWardrobe();
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const camera = useRef<Mapbox.Camera>(null);
@@ -97,6 +101,11 @@ function MapScreen() {
     dispatch({ type: 'retry' });
   }
 
+  function openAdventure(selectedId: string | null = null) {
+    setSelectedPlace(null);
+    setExplore({ selectedId });
+  }
+
   function showPreview(region: typeof PREVIEW_REGIONS[number]) {
     followIntent.current = false;
     centered.current = false;
@@ -116,6 +125,14 @@ function MapScreen() {
     return () => clearTimeout(timer);
   }, [attempt, state.status]);
 
+  const panels = <>
+    {explore && <AdventureSheet adventure={adventure} location={location} selectedId={explore.selectedId}
+      onLocate={() => location.phase === 'ready' ? location.request() : locate()}
+      onClose={() => setExplore(null)}
+      onWardrobe={() => { setExplore(null); setWardrobeOpen(true); }} />}
+    <WardrobeModal visible={wardrobeOpen} onClose={() => setWardrobeOpen(false)} {...wardrobe} cloud={adventure.cloud} />
+  </>;
+
   if (!token) {
     return (
       <SafeAreaView style={styles.setup}>
@@ -123,6 +140,10 @@ function MapScreen() {
         <Text style={styles.title}>连接冒险地图</Text>
         <Text style={styles.body}>请先配置 Mapbox 公开 token，再重新启动开发服务器。</Text>
         <Text style={styles.body}>配置方法见 mobile/README.md。</Text>
+        <Pressable accessibilityRole="button" style={styles.button} onPress={() => openAdventure()}>
+          <Text style={styles.buttonText}>探索与收藏</Text>
+        </Pressable>
+        {panels}
       </SafeAreaView>
     );
   }
@@ -174,13 +195,16 @@ function MapScreen() {
             {[
             <Mapbox.CircleLayer key="halo" id="device-position-halo" style={{ circleRadius: 15, circleColor: '#2084ec', circleOpacity: 0.18 }} />,
             <Mapbox.CircleLayer key="dot" id="device-position-dot" style={{ circleRadius: 6, circleColor: '#1679dd', circleStrokeColor: '#ffffff', circleStrokeWidth: 3 }} />,
-            ...avatarLayers(wardrobe.state).map(layer => <Mapbox.SymbolLayer key={layer.slot} id={`device-avatar-${layer.slot}`} style={{
+            ...avatarLayers(adventure.inventory?.wardrobe ?? wardrobe.state).map(layer => <Mapbox.SymbolLayer key={layer.slot} id={`device-avatar-${layer.slot}`} style={{
               iconImage: layer.image, iconSize: 0.30, iconAnchor: 'bottom', iconOffset: [0, 36],
               iconOpacity: layer.visible ? 1 : 0, iconAllowOverlap: true, iconIgnorePlacement: true,
             }} />),
             ]}
           </Mapbox.ShapeSource>
         )}
+        {!!adventure.chests?.length && <ChestMarkers chests={adventure.chests} onSelect={id => {
+          if (attempt === activeAttempt.current) openAdventure(id);
+        }} />}
       </Mapbox.MapView>
 
       <SafeAreaView pointerEvents="box-none" style={styles.overlay} edges={['top', 'left', 'right']}>
@@ -227,28 +251,31 @@ function MapScreen() {
           <Text style={styles.statusTitle}>{selectedPlace.name}</Text>
           <Text style={styles.body}>真实地点 · 幻想风格地标　关闭 ×</Text>
         </Pressable>}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="打开衣橱"
-          onPress={() => { setSelectedPlace(null); setWardrobeOpen(true); }}
-          style={[styles.wardrobeButton, { bottom: insets.bottom + 64 }]}
-        ><Text style={styles.wardrobeButtonText}>衣橱</Text></Pressable>
-        <Pressable
-          testID="location-button"
-          accessibilityRole="button"
-          disabled={locating}
-          accessibilityState={{ disabled: locating }}
-          onPress={locate}
-          style={({ pressed }) => [styles.locationButton, { bottom: insets.bottom + 64 }, pressed && styles.pressed, locating && styles.disabled]}
-        >
-          <Text style={styles.buttonText}>{
-            locating ? '正在定位…' : location.phase === 'denied' && !location.canAskAgain ? '打开应用设置' :
-            location.phase === 'ready' ? (following ? '重新定位' : '回到当前位置') :
-            location.phase === 'idle' ? '使用我的位置' : '重试定位'
-          }</Text>
-        </Pressable>
+        <View style={[styles.controls, { bottom: insets.bottom + 64 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="打开衣橱"
+            onPress={() => { setSelectedPlace(null); setWardrobeOpen(true); }}
+            style={styles.wardrobeButton}><Text style={styles.wardrobeButtonText}>衣橱</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="探索附近宝箱"
+            onPress={() => openAdventure()} style={styles.exploreButton}>
+            <Text style={styles.wardrobeButtonText}>探索</Text>
+          </Pressable>
+          <Pressable
+            testID="location-button"
+            accessibilityRole="button"
+            disabled={locating}
+            accessibilityState={{ disabled: locating }}
+            onPress={locate}
+            style={({ pressed }) => [styles.locationButton, pressed && styles.pressed, locating && styles.disabled]}
+          >
+            <Text style={styles.buttonText}>{
+              locating ? '正在定位…' : location.phase === 'denied' && !location.canAskAgain ? '打开应用设置' :
+              location.phase === 'ready' ? (following ? '重新定位' : '回到当前位置') :
+              location.phase === 'idle' ? '使用我的位置' : '重试定位'
+            }</Text>
+          </Pressable>
+        </View>
       </SafeAreaView>
-      <WardrobeModal visible={wardrobeOpen} onClose={() => setWardrobeOpen(false)} {...wardrobe} />
+      {panels}
     </View>
   );
 }
@@ -272,8 +299,10 @@ const styles = StyleSheet.create({
   buttonText: { color: '#fffdf5', fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.65 },
-  locationButton: { position: 'absolute', right: 16, backgroundColor: '#284f43', paddingHorizontal: 20, paddingVertical: 15, borderRadius: 24, minHeight: 48, justifyContent: 'center' },
-  wardrobeButton: { position: 'absolute', left: 16, backgroundColor: '#fff5d9', paddingHorizontal: 22, paddingVertical: 15, borderRadius: 24, minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: '#c5be94' },
+  controls: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 8 },
+  locationButton: { flexShrink: 1, marginLeft: 'auto', backgroundColor: '#284f43', paddingHorizontal: 16, borderRadius: 24, minHeight: 48, justifyContent: 'center' },
+  wardrobeButton: { backgroundColor: '#fff5d9', paddingHorizontal: 16, borderRadius: 24, minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: '#c5be94' },
+  exploreButton: { backgroundColor: '#ffda83', paddingHorizontal: 16, borderRadius: 24, minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: '#b68a46' },
   wardrobeButtonText: { color: '#38583c', fontSize: 14, fontWeight: '800' },
   regions: { flexDirection: 'row', gap: 7, marginTop: 8 },
   region: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: '#fff9e6f5', borderRadius: 18 },

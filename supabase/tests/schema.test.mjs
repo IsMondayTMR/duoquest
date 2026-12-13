@@ -1,7 +1,10 @@
-import test, { before, after } from 'node:test';
+import test, { before, beforeEach, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { createAdventureApi } from '../../mobile/src/adventure-api.ts';
+import { createAdventureController } from '../../mobile/src/adventure-controller.ts';
+import { initialAdventureState } from '../../mobile/src/adventure-state.ts';
 
 let db;
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -18,7 +21,7 @@ before(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     insert into auth.users values ('${userId}');
   `);
-  await db.exec(fs.readFileSync(new URL('../migrations/202612110001_adventure.sql', import.meta.url), 'utf8'));
+  await db.exec(fs.readFileSync(new URL('../migrations/20261213085753_adventure.sql', import.meta.url), 'utf8'));
 });
 after(async () => { await db?.close(); });
 
@@ -28,7 +31,7 @@ async function asRole(role, subject, run) {
   try { return await run(); } finally { await db.exec('reset role'); }
 }
 
-test('draft installs with claims disabled and no published events', async () => {
+test('schema installs with claims disabled and no published events', async () => {
   const config = await db.query('select claims_enabled from duoquest_private.claim_config');
   assert.equal(config.rows[0].claims_enabled, false);
   const events = await db.query('select count(*)::integer as n from duoquest_private.chest_events');
@@ -67,5 +70,143 @@ test('unowned equipment and incomplete outfit snapshots are rejected', async () 
   await asRole('authenticated', userId, async () => {
     await assert.rejects(db.query("select public.equip_cosmetic('head', 'forest-head')"));
     await assert.rejects(db.query("select public.equip_outfit('{\"head\":null}'::jsonb)"));
+  });
+});
+
+// Exercise the mobile adapter's actual named arguments and response decoder.
+// Only transport and auth.uid() are simulated. Each call has its own commit.
+function localClient(subject) {
+  return {
+    async rpc(name, args = {}) {
+      const names = Object.keys(args);
+      assert.ok([name, ...names].every(key => /^[a-z_]+$/.test(key)));
+      const bindings = names.map((key, i) => `${key} => $${i + 1}`).join(', ');
+      return asRole('authenticated', subject, async () => {
+        try {
+          const result = await db.query(`select public.${name}(${bindings}) as data`, Object.values(args));
+          return { data: result.rows[0].data, error: null };
+        } catch (error) {
+          return { data: null, error };
+        }
+      });
+    },
+  };
+}
+
+describe('mobile RPCs against the local database', () => {
+  const secondUser = '22222222-2222-4222-8222-222222222222';
+  const chest = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const duplicate = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const fix = () => ({ coordinate: [-122.5, 37.5], accuracy: 8, timestamp: Date.now(), mocked: false });
+  const api = createAdventureApi(localClient(userId));
+
+  before(async () => {
+    // Test-only fixtures. One possible drop makes duplicate rewards deterministic.
+    await db.exec(`
+      insert into auth.users values ('${secondUser}');
+      insert into duoquest_private.regions values ('test', 'forest', 'Test', true, 37, 38, -123, -122);
+      insert into duoquest_private.reward_pools values ('test', 'forest', true);
+      insert into duoquest_private.reward_pool_items values ('test', 'forest-head', 1);
+      insert into duoquest_private.chest_events
+        (id, title, safe_label, latitude, longitude, region_id, pool_id, biome, starts_at, ends_at, active, is_development)
+      select id, 'Test chest', 'Test only', 37.5, -122.5, 'test', 'test', 'forest',
+        now() - interval '1 hour', now() + interval '1 hour', true, true
+      from (values ('${chest}'::uuid), ('${duplicate}'::uuid)) as events(id);
+    `);
+  });
+
+  beforeEach(async () => {
+    await db.exec(`
+      truncate duoquest_private.claim_receipts cascade;
+      update duoquest_private.claim_config set claims_enabled = true;
+    `);
+  });
+
+  test('the mobile controller can find, claim, equip and restore through the SQL functions', async () => {
+    const connect = () => createAdventureController({
+      api: createAdventureApi(localClient(userId)),
+      startUser: async () => userId, cachedUser: async () => userId,
+    }, fix);
+    const player = connect();
+    await player.start();
+    await player.search();
+    assert.equal(player.getSnapshot().chests[0].claimed, false);
+    await player.claim(chest);
+    assert.equal(player.getSnapshot().reward.receipt.itemId, 'forest-head');
+    await player.equip({ type: 'equip', itemId: 'forest-head' });
+    const reopened = connect();
+    await reopened.restore();
+    await reopened.search();
+    const { inventory, chests } = reopened.getSnapshot();
+    assert.equal(inventory.wardrobe.equipped.head, 'forest-head');
+    assert.equal(inventory.owned.length, 1);
+    assert.equal(inventory.claims.length, 1);
+    assert.equal(chests[0].claimed, true);
+  });
+
+  test('disabled collection hides active chests and rejects direct claims', async () => {
+    await db.exec('update duoquest_private.claim_config set claims_enabled = false');
+    assert.deepEqual(await api.listNearby(fix()), []);
+    await assert.rejects(api.claimChest(chest, fix()), { code: 'CLAIMS_DISABLED' });
+    assert.deepEqual(await api.getState(), initialAdventureState);
+  });
+
+  test('nearby browsing alone cannot settle a claim with an invalid fix', async () => {
+    const distant = { ...fix(), coordinate: [-122.5, 37.505] };
+    const [event] = await api.listNearby(distant);
+    assert.equal(event.id, chest);
+    assert.equal(event.isDevelopment, true);
+    assert.deepEqual(event.coordinate, fix().coordinate);
+    assert.ok(event.distanceMeters > 550 && event.distanceMeters < 560);
+    assert.deepEqual(await api.listNearby(distant, 100), []);
+    await assert.rejects(api.claimChest(chest, distant), { code: 'LOCATION_TOO_FAR' });
+    await assert.rejects(api.claimChest(chest, { ...fix(), accuracy: 51 }), { code: 'LOCATION_INACCURATE' });
+    await assert.rejects(api.claimChest(chest, { ...fix(), timestamp: Date.now() - 60_000 }), { code: 'LOCATION_STALE' });
+    assert.deepEqual(await api.getState(), initialAdventureState);
+  });
+
+  test('lost response, retry and duplicate drop preserve exactly one first acquisition', async () => {
+    const client = localClient(userId);
+    const disconnected = createAdventureApi({
+      async rpc(name, args) {
+        const result = await client.rpc(name, args);
+        if (result.error) return result;
+        throw new Error('Connection lost after commit');
+      },
+    });
+    await assert.rejects(disconnected.claimChest(chest, fix()), { code: 'NETWORK_ERROR' });
+    const [first] = (await api.getState()).owned;
+    assert.equal(first.itemId, 'forest-head');
+    assert.deepEqual(await api.claimChest(chest, fix()), { receipt: first, alreadyOwned: false, idempotent: true });
+    const second = await api.claimChest(duplicate, fix());
+    assert.equal(second.alreadyOwned, true);
+    assert.equal(second.idempotent, false);
+    const restored = await api.getState();
+    assert.deepEqual(restored.owned, [first]);
+    assert.deepEqual(restored.claims, [first, second.receipt]);
+  });
+
+  test('a fresh client restores equipment, rejected outfits roll back and players stay independent', async () => {
+    await api.claimChest(chest, fix());
+    const equipped = await api.equipCosmetic('head', 'forest-head');
+    assert.equal(equipped.wardrobe.equipped.head, 'forest-head');
+    const empty = initialAdventureState.wardrobe.equipped;
+    await assert.rejects(api.equipOutfit({ ...empty, top: 'forest-top' }), { code: 'ITEM_NOT_OWNED' });
+    assert.deepEqual(await createAdventureApi(localClient(userId)).getState(), equipped);
+
+    const other = createAdventureApi(localClient(secondUser));
+    assert.deepEqual(await other.getState(), initialAdventureState);
+    assert.equal((await other.listNearby(fix()))[0].claimed, false);
+    assert.equal((await api.listNearby(fix()))[0].claimed, true);
+    await assert.rejects(other.equipCosmetic('head', 'forest-head'), { code: 'ITEM_NOT_OWNED' });
+    const claim = await other.claimChest(chest, fix());
+    assert.equal(claim.idempotent, false);
+    assert.equal(claim.alreadyOwned, false);
+    assert.deepEqual((await other.getState()).wardrobe.equipped, empty);
+    assert.deepEqual(await api.getState(), equipped);
+
+    assert.deepEqual((await api.equipOutfit(empty)).wardrobe.equipped, empty);
+    assert.deepEqual(await api.equipOutfit(equipped.wardrobe.equipped), equipped);
+    assert.deepEqual((await api.equipCosmetic('head', null)).wardrobe.equipped, empty);
   });
 });

@@ -3,7 +3,7 @@
   "project": "DuoQuest",
   "version": "0.9",
   "status": "draft",
-  "updated_on": "2026-12-11",
+  "updated_on": "2026-12-13",
   "timezone": "America/Los_Angeles",
   "page": {
     "id": "page_13a229d350e8819191e7faa0c6b7336c",
@@ -55,13 +55,13 @@
     "blocks": [
       {
         "id": "a862fc76-bead-4cb5-9acc-62ad8579abdb",
-        "hash": "2c38956886ded74aad5079b2ca2c564b8c5a22a8bb92a079cd6eb4d0262a5f04",
-        "markdown": "**版本：0.9｜更新日期：2026年12月11日｜状态：统一需求草案。**"
+        "hash": "64699a5368300e812dd2267831c3481afd7b5010f9e136584d10633d924fa136",
+        "markdown": "**版本：0.9｜更新日期：2026年12月13日｜状态：统一需求草案。**"
       },
       {
         "id": "a0c7c560-1ad0-4aff-97aa-8bb784587530",
-        "hash": "ffb059b1933b7358cdf36e392dd0dde59bc1a613249eec887586ce05737e4083",
-        "markdown": "DuoQuest 将真实 GPS 地图呈现为平面二次元冒险世界，让玩家通过现实探索收集装扮，并可与另一人共享探索和轻量地点记录。当前范围以较新的明确取舍为准：先做外观装扮，保留地点、照片及独立评分，去掉独立冒险日记，属性装备和战斗数值延期。怪物交互、自动旅行是否进入 V1、正式发布套装数量仍待本轮选择。 原生 Mapbox、前台 GPS 和自定义 RPG 地图已通过 Android 模拟器验证；单套分层换装开发预览也已通过 Android 模拟器验证；下一步打通宝箱、单件入库与穿戴保存。Android 真机与 iOS 原生验证仍待完成，其他玩法决策不阻塞技术验证。"
+        "hash": "8bd29203a2231c5a549ee0dfd7e4ac0b3a3dbb3838920c9fafbaa9cf7f1ae7cd",
+        "markdown": "DuoQuest 将真实 GPS 地图呈现为平面二次元冒险世界，让玩家通过现实探索收集装扮，并可与另一人共享探索和轻量地点记录。当前范围以较新的明确取舍为准：先做外观装扮，保留地点、照片及独立评分，去掉独立冒险日记，属性装备和战斗数值延期。怪物交互、自动旅行是否进入 V1、正式发布套装数量仍待本轮选择。 原生 Mapbox、前台 GPS 和自定义 RPG 地图已通过 Android 模拟器验证；单套分层换装开发预览也已通过 Android 模拟器验证；宝箱、单件入库与穿戴保存已接入开发代码，仍待云端与设备联调。Android 真机与 iOS 原生验证仍待完成，其他玩法决策不阻塞技术验证。"
       },
       {
         "id": "8e7d5828-63c7-49db-a8e1-ef8976af710d",
@@ -425,8 +425,8 @@
       },
       {
         "id": "9f40db25-2490-4bf7-85b7-d7b89e806e01",
-        "hash": "8991fdab1a00c5be368502614fd665e2bc69b0aabbe9645d477f9c07e0a40322",
-        "markdown": "M1a、M1b 与 M2 已完成 Android 模拟器原型验证，物理设备和 iOS 兼容性继续回归。接下来进入 M3 探索收集闭环；M4 才是正式 V1 的范围验收。单套技术预览不等于正式发布套装数量已定。"
+        "hash": "63dbbfe549a193b44fcf6dcd9aebc60b5872932f083bb8fbd5e00798c7fbde03",
+        "markdown": "M1a、M1b 与 M2 已完成 Android 模拟器原型验证，物理设备和 iOS 兼容性继续回归。M3 探索收集正在开发；M4 才是正式 V1 的范围验收。单套技术预览不等于正式发布套装数量已定。"
       },
       {
         "id": "fc2d814f-c0aa-4633-b479-9d4dad852fab",
@@ -510,13 +510,13 @@
       },
       {
         "id": "e1ff1a79-a700-47a2-b29f-787774b92d1e",
-        "hash": "8d1d268f4d9d564b253e387ab60519ae6dd40314ba2d8eb992b1c21d03dcf2fb",
-        "markdown": "App 当前仍是0.4.1的自由试穿原型，宝箱 UI、账户会话、客户端接口及实际库存尚未接入。云端数据库尚未部署，不能把本地模型或模拟 Auth 检查写成完整收集闭环验收。"
+        "hash": "80e1093a0684e92021a84fdb19d828f424f31511b03f4eadefc20e6e9153759d",
+        "markdown": "2026年12月13日，移动端接入主动开启的匿名会话、附近宝箱、领取回执和个人衣橱。搜索与领取使用前台定位，自由试穿独立保存。TypeScript、70 项移动端测试、11 项本地数据库测试和双平台 JavaScript 打包通过。使用模拟身份的本地测试已覆盖发现、领取、穿戴及重新连接后恢复。"
       },
       {
         "id": "82b0c2f7-321f-4ec3-acd9-d3855bfd3767",
-        "hash": "96225fad9080691a96acf99ec42575768a9bbc189d52c98996564fafe3b200ba",
-        "markdown": "下一步完成个人身份、宝箱与领取界面、服务端结算、库存穿戴及重启恢复的端到端验证。开发阈值与正式产品规则保持区分；D1、D2、D3 仍待选择。"
+        "hash": "f1d36c44fc8ecdb94a9103405a834f3d363cb01629ea6448c26298f6c42f4ac6",
+        "markdown": "开发项目已部署 Supabase 数据库迁移，未登录读取库存返回 HTTP 401。匿名登录和领取均关闭，未发布事件。下一步验证云端登录与会话恢复，审核测试地点后再验证实地领取、重试和重启恢复。开发阈值仍待确认，D1、D2、D3 仍待选择。"
       },
       {
         "id": "ae71665f-bc96-4bad-9098-8f84406dcba2",
@@ -655,13 +655,13 @@
       },
       {
         "id": "2fd18c3d-d3ae-421a-9769-2a35fa1c373b",
-        "hash": "fcd1b91ca09f03a2ab0b073a30f8a4551407c514dc885b06fbcf4a5dac345c8d",
-        "markdown": "当前移动端工程已完成 Mapbox、前台 GPS、RPG 地图与单套分层换装的 Android 模拟器原型验证；穿戴记录保存在本机并有备份。账户、云端衣橱和探索网格仍为后续方案。"
+        "hash": "b9b610458cc130a46c24c11fbbd498f18118f7a73270e3553d6c7c1feae3d535",
+        "markdown": "当前移动端工程已完成 Mapbox、前台 GPS、RPG 地图与单套分层换装的 Android 模拟器原型验证；穿戴记录保存在本机并有备份。M3 开发代码已接入匿名会话与云端衣橱，尚待登录联调。探索网格仍为后续方案。"
       },
       {
         "id": "b26499e0-7b63-4c5f-a051-e404fd064ffb",
-        "hash": "7a6ed05c8369613eb36d790a8bc0f1839fd333ac2b316ccf8bec38be329b0de4",
-        "markdown": "| 层 | 技术 | 当前状态与用途 |\n|---|---|---|\n| 移动端 | React Native + Expo Development Build + TypeScript | mobile 0.4.1 已生成 Android 测试 APK，地图、GPS、RPG 样式与单套换装在模拟器通过；iOS 尚未原生构建 |\n| 地图 | @rnmapbox/maps，桥接 Mapbox 原生 Maps SDK | 固定使用幻想 RPG 地图，风格选项已移除；样式使用 Streets v8 / Terrain v2 矢量数据，保持纯2D |\n| 前台定位 | expo-location | mobile 已接入 55.1.15；Android 模拟器授权、坐标更新、跟随及恢复通过，物理真机待回归 |\n| 界面 | React Native 原生组件 | 已实现地图状态、定位、地点名称面板，以及六槽衣橱开发预览 |\n| 构建 | Expo 原生构建；EAS 为云构建方案 | Mapbox 需要自定义原生开发版，不能使用 Expo Go；本地 Android / iOS 分别依赖相应原生工具链 |\n| 本机穿戴保存 | expo-file-system 55.0.26 | 版本化主记录与备份，重启恢复；不代表账号库存或云同步 |\n| 账户与数据 | Supabase Auth + PostgreSQL | 拟用，尚未实现；承载账户、绑定、地点、衣橱和领取记录 |\n| 文件与同步 | Supabase Storage；Realtime 按需要加入 | 拟用，尚未实现；承载照片、受控文件访问和双人信息同步 |\n| 探索网格 | H3 | 规划方案，尚未实现；用于后续探索区域与迷雾索引 |\n| 美术资源 | SVG 编辑源文件 + PNG 运行资源 | 地图复用 V1 PNG；新建256×320分层角色、森林六件、两件混搭样例与静态套装效果，正式美术仍需制作 |"
+        "hash": "9240ee15f13ee7e826919baacdf474cfffc060d7d4779680ace6d2b0ec83b07b",
+        "markdown": "| 层 | 技术 | 当前状态与用途 |\n|---|---|---|\n| 移动端 | React Native + Expo Development Build + TypeScript | mobile 0.4.1 已生成 Android 测试 APK，地图、GPS、RPG 样式与单套换装在模拟器通过；iOS 尚未原生构建 |\n| 地图 | @rnmapbox/maps，桥接 Mapbox 原生 Maps SDK | 固定使用幻想 RPG 地图，风格选项已移除；样式使用 Streets v8 / Terrain v2 矢量数据，保持纯2D |\n| 前台定位 | expo-location | mobile 已接入 55.1.15；Android 模拟器授权、坐标更新、跟随及恢复通过，物理真机待回归 |\n| 界面 | React Native 原生组件 | 地图与定位、地点面板、宝箱搜索和领取、六槽收藏与独立试穿 |\n| 构建 | Expo 原生构建；EAS 为云构建方案 | Mapbox 需要自定义原生开发版，不能使用 Expo Go；本地 Android / iOS 分别依赖相应原生工具链 |\n| 本机穿戴保存 | expo-file-system 55.0.26 | 版本化主记录与备份，重启恢复；不代表账号库存或云同步 |\n| 账户与数据 | Supabase Auth + PostgreSQL | 开发项目已部署个人领取、库存及穿戴接口。匿名登录尚未开启，绑定和地点数据待开发 |\n| 文件与同步 | Supabase Storage；Realtime 按需要加入 | 拟用，尚未实现；承载照片、受控文件访问和双人信息同步 |\n| 探索网格 | H3 | 规划方案，尚未实现；用于后续探索区域与迷雾索引 |\n| 美术资源 | SVG 编辑源文件 + PNG 运行资源 | 地图复用 V1 PNG；新建256×320分层角色、森林六件、两件混搭样例与静态套装效果，正式美术仍需制作 |"
       },
       {
         "id": "05344222-ae35-42e0-9b7f-f78a8965520d",
@@ -719,9 +719,9 @@
     "source": "用户要求继续M3，并持续维护包含全部设计的PRD，每次改动同步GitHub。",
     "goal": "宝箱、实际位置资格、单件入库、穿戴与重启保存闭环",
     "status": "in_progress",
-    "progress": "已完成M3纯状态与数据库草案基础；完整PRD汇总与同步规则已建立。App尚未接入收集UI和云端。",
+    "progress": "M3 开发代码已接入个人收藏和宝箱，开发数据库已部署。已通过本地模拟身份下的收集与恢复测试，尚待云端登录和真机验收。",
     "artifact": "mobile/dist/DuoQuest-fantasy-test.apk",
-    "next_step": "完成Supabase重新授权及开发项目确认，并继续客户端接口、宝箱和已拥有衣橱接入。",
+    "next_step": "验证开发项目匿名登录及重启恢复，复核 5 个认证 RPC 的执行权限与并发结算",
     "remaining_checks": [
       "云端Auth/RPC与领取幂等端到端验证",
       "Android物理真机GPS与手势",

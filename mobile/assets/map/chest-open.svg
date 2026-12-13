@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#edeccd"/><stop offset=".5" stop-color="#c2caab"/><stop offset="1" stop-color="#8b9f88"/>
+    </linearGradient>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#7fb5a2"/><stop offset="1" stop-color="#40776d"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="64" cy="110" rx="56" ry="10" fill="#294834" opacity=".28"/>
+  <g stroke="#294540" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 55L13 26Q10 13 24 13H104Q118 13 115 26L108 55Z" fill="url(#metal)"/>
+    <path d="M31 47L25 25H103L97 47Z" fill="url(#wood)" stroke-width="4"/>
+    <path d="M9 68L20 46H108L119 68Z" fill="#203a37"/>
+    <rect x="13" y="67" width="102" height="43" rx="8" fill="url(#metal)"/>
+    <path d="M29 68H99V99H29Z" fill="url(#wood)" stroke-width="4"/>
+    <path d="M29 87H99" stroke-width="3" opacity=".55"/>
+    <rect x="9" y="63" width="110" height="12" rx="4" fill="url(#metal)" stroke-width="5"/>
+    <circle cx="64" cy="70" r="24" fill="#30745f" stroke-width="5"/>
+    <path d="M51 70L60 79L77 60" stroke="#fffad7" stroke-width="8" fill="none"/>
+  </g>
+</svg>

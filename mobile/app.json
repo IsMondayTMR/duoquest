@@ -18,7 +18,7 @@
     "plugins": [
       ["@rnmapbox/maps", { "RNMapboxMapsVersion": "11.33.0" }],
       ["expo-location", {
-        "locationWhenInUsePermission": "DuoQuest 使用你的位置在地图上显示当前位置，仅在使用 App 时定位。",
+        "locationWhenInUsePermission": "DuoQuest 仅在使用时定位，用于在地图显示你的位置。搜索或领取宝箱时，会将当前位置发送给冒险服务。",
         "isIosBackgroundLocationEnabled": false,
         "isAndroidBackgroundLocationEnabled": false,
         "isAndroidForegroundServiceEnabled": false

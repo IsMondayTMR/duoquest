@@ -741,36 +741,50 @@
       ]
     },
     "mobile_adventure_foundation": {
-      "as_of": "2026-12-11",
+      "as_of": "2026-12-13",
       "status": "in_progress",
       "complete": false,
-      "summary": "M3已进入开发，纯状态模型与数据库草案有本地测试；完整 App 收集闭环尚未接入或验收。",
+      "summary": "M3 开发代码已接入个人收藏和宝箱，开发数据库已部署。已通过本地模拟身份下的收集与恢复测试，尚待云端登录和真机验收。",
       "implemented": [
         "领取资格按实际位置、时间与报告精度判断",
         "事件回执与单件入库的原子纯状态模型，重复事件保持原奖励",
         "仅拥有可穿戴、严格版本化存档、服务器回执整批校验",
-        "Supabase私有表/RPC草案默认关闭领取，未发布事件"
+        "Supabase 私有表与 5 个认证 RPC，默认关闭领取，未发布事件",
+        "主动开始匿名会话、恢复本机会话、前台定位搜索、宝箱地图标记与领取回执",
+        "云端已拥有衣橱、穿戴写入和同步重试，独立保留本机试穿"
       ],
       "checks": {
-        "state_model_tests": 14,
-        "database_smoke_tests": 6,
-        "mobile_total_tests": 50,
+        "state_model_tests": 17,
+        "database_smoke_tests": 11,
+        "mobile_total_tests": 70,
         "typescript": "通过",
-        "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证"
+        "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证",
+        "expo_exports": [
+          "Android",
+          "iOS"
+        ],
+        "hosted": "未登录调用 get_adventure_state 返回 401，9 张私有表启用 RLS，匿名登录关闭，未创建测试账号"
       },
-      "app_integration": "App仍是0.4.1自由试穿；尚未接入宝箱UI、账户、实际库存或领取持久化。",
-      "cloud_integration": "未确认成功授权，未选定项目，未应用云端迁移。用户已报告建立组织，需要重新完成连接。",
+      "app_integration": "点“探索”后主动开始冒险，使用实时前台位置搜索和领取。收藏与穿戴由服务端确认，自由试穿不授予物品。Android 与 iOS JavaScript 打包通过，既有 0.4.1 APK 不含本次变更。",
+      "cloud_integration": "用户确认的开发项目已应用 20261213085753_adventure。未登录读取库存返回 401。匿名登录与领取关闭，事件数为 0。",
       "remaining_work": [
-        "完成Supabase授权并确认DuoQuest开发项目",
-        "接入会话与经过权限控制的服务端RPC",
-        "接入宝箱显示、领取状态和已拥有衣橱",
-        "验证重试不重复发奖、重启恢复、网络及保存失败",
-        "完成云端端到端与Android真机实地验收"
+        "验证开发项目匿名登录及重启恢复，复核 5 个认证 RPC 的执行权限与并发结算",
+        "审核安全公开的测试地点与掉落池，在单独确认后开放测试领取",
+        "配置 Mapbox 公开 token 并重建 App，验证实地定位、领取重试、断网恢复与穿戴持久化"
       ],
       "files": [
         "mobile/src/adventure-state.ts",
+        "mobile/src/adventure-api.ts",
+        "mobile/src/supabase.ts",
+        "mobile/src/adventure-controller.ts",
+        "mobile/src/useAdventure.ts",
+        "mobile/src/AdventureSheet.tsx",
+        "mobile/src/WardrobeModal.tsx",
         "mobile/tests/adventure-state.test.mjs",
-        "supabase/migrations/202612110001_adventure.sql",
+        "mobile/tests/adventure-api.test.mjs",
+        "mobile/tests/adventure-controller.test.mjs",
+        "mobile/scripts/check-adventure.mjs",
+        "supabase/migrations/20261213085753_adventure.sql",
         "supabase/tests/schema.test.mjs"
       ]
     }
@@ -779,7 +793,7 @@
     "client": "React Native + Expo Development Build + TypeScript",
     "map": "@rnmapbox/maps + 固定幻想 StyleJSON；Mapbox Streets v8 / Terrain v2 矢量数据",
     "terrain": "Terrain v2 分类纹理和矢量 hillshade 已通过 Android 模拟器渲染验证；纯2D，无DEM/3D地形",
-    "backend": "Supabase Auth/PostgreSQL/Storage/Realtime（拟用）",
+    "backend": "Supabase Auth 与 PostgreSQL 已接入开发代码，Storage 与 Realtime 仍为方案",
     "exploration": "H3",
     "sprites": "地图复用既有PNG；新增统一256×320 SVG源与PNG分层角色技术原型，正式美术仍需制作",
     "verification": "文档可行性与现有源码不能替代真机构建和SDK渲染测试",
@@ -806,16 +820,16 @@
     "source": "用户要求继续M3，并持续维护包含全部设计的PRD，每次改动同步GitHub。",
     "goal": "宝箱、实际位置资格、单件入库、穿戴与重启保存闭环",
     "status": "in_progress",
-    "progress": "已完成M3纯状态与数据库草案基础；完整PRD汇总与同步规则已建立。App尚未接入收集UI和云端。",
+    "progress": "M3 开发代码已接入个人收藏和宝箱，开发数据库已部署。已通过本地模拟身份下的收集与恢复测试，尚待云端登录和真机验收。",
     "artifact": "mobile/dist/DuoQuest-fantasy-test.apk",
-    "next_step": "完成Supabase重新授权及开发项目确认，并继续客户端接口、宝箱和已拥有衣橱接入。",
+    "next_step": "验证开发项目匿名登录及重启恢复，复核 5 个认证 RPC 的执行权限与并发结算",
     "remaining_checks": [
       "云端Auth/RPC与领取幂等端到端验证",
       "Android物理真机GPS与手势",
       "iOS原生构建与设备验证"
     ]
   },
-  "last_development_update": "2026-12-11",
+  "last_development_update": "2026-12-13",
   "development_user_choices": [
     {
       "date": "2026-12-04",
@@ -826,6 +840,11 @@
       "date": "2026-12-04",
       "source": "current_chat",
       "choice": "用户已在 mobile/.env 配置 Mapbox 公开 token；仅记录配置与 API 验证成功，不保存值"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "choice": "确认使用现有 Supabase 开发项目并应用迁移，保持领取关闭且不发布事件。仅当匿名登录已启用时允许创建一个测试账号。"
     }
   ],
   "previous_development_priority": {
@@ -860,9 +879,13 @@
   "integration_status": {
     "supabase": {
       "organization": "created_user_reported",
-      "authorization": "not_verified",
-      "project": "not_selected",
-      "reported_on": "2026-12-11"
+      "authorization": "verified",
+      "project": "development_confirmed",
+      "reported_on": "2026-12-11",
+      "migration": "20261213085753_adventure",
+      "anonymous_auth_enabled": false,
+      "claims_enabled": false,
+      "verified_on": "2026-12-13"
     },
     "github": {
       "repository": "https://github.com/IsMondayTMR/duoquest",
@@ -911,6 +934,11 @@
       "date": "2026-12-11",
       "change": "完整PRD及持续同步工作流",
       "impact": "汇总48件草案和所有设计边界；每次完成变更后更新PRD并推送GitHub"
+    },
+    {
+      "date": "2026-12-13",
+      "change": "M3 探索、领取与收藏接入，部署开发数据库",
+      "impact": "70 项移动端测试、11 项本地数据库测试与双平台 JS 打包通过。匿名登录、云端领取与真机验证待完成"
     }
   ]
 }

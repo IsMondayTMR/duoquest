@@ -47,7 +47,8 @@ export function positionFix(sample: PositionSample, now: number): PositionFix | 
   return {
     coordinate: [longitude, latitude],
     accuracy: accuracy !== null && Number.isFinite(accuracy) && accuracy >= 0 ? accuracy : null,
-    timestamp: sample.timestamp,
+    // iOS can report fractional milliseconds. RPCs and the eligibility gate use integer milliseconds.
+    timestamp: Math.trunc(sample.timestamp),
     mocked: sample.mocked === true,
   };
 }

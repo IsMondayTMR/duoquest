@@ -81,7 +81,7 @@ const sections = [
   `技术方向：${travel.technical_idea}。`,
   `关键未决项：${travel.unresolved}。虚拟到访不能自动等同于真人位置到访。`,
   '## 数据对象与状态边界',
-  '以下是工作模型边界，并非全部已实现的数据表。账户、双人关系和云端状态仍需接入与验证。',
+  '以下是工作模型边界，并非全部已实现的数据表。个人收藏与穿戴已接入开发代码，双人关系仍在规划中。',
   table(['对象', '保存边界'], [
     ['个人账户', '个人角色、库存、当前穿戴、领取记录和评分各自归属本人；共享需授权'],
     ['双人关系', '邀请码绑定；共享范围、解绑与历史资料处理继续细化'],
@@ -97,14 +97,15 @@ const sections = [
   foundation ? foundation.summary : 'M3 尚未完成。纯状态模型与数据库草案不等于 App 已具备完整收集流程。',
   foundation ? table(['检查或模块', '实际状态'], [
     ['纯状态模型', `${foundation.checks.state_model_tests}项测试通过；位置、幂等领取、库存、穿戴和严格存档验证`],
+    ['移动端检查', `TypeScript ${foundation.checks.typescript}，共 ${foundation.checks.mobile_total_tests} 项测试通过，包含上述纯状态模型测试`],
     ['本地数据库检查', `${foundation.checks.database_smoke_tests}项 PGlite 检查通过；采用本地模拟 Auth`],
     ['当前 App', foundation.app_integration],
     ['云端', foundation.cloud_integration],
   ]) : '',
   foundation ? list(foundation.remaining_work) : '',
   '### 领取开发配置与正式规则',
-  '纯模型及 SQL 草案使用60米距离、50米报告精度、30秒位置新鲜度作为开发验证值；这些不是已确认产品数值。粗略位置可浏览地图，但不必然满足领取条件。',
-  '模拟位置仅在显式开发测试开关下允许；客户端上报的 GPS 和本地校验不构成服务端防作弊保证。正式事件刷新、范围、概率、保底和重复补偿仍待设计。SQL 草案默认关闭领取，未发布生产事件。',
+  '客户端和开发数据库使用60米距离、报告精度大于0且不超过50米、位置不超过30秒作为领取开发验证值。搜索范围暂定1公里。以上数值尚未确认为正式规则。粗略位置可浏览地图，但不必然满足领取条件。',
+  '当前 App 拒绝用标记为模拟的位置搜索和领取。纯模型仅在显式开发测试开关下允许模拟位置。客户端上报的 GPS 和本地校验不构成服务端防作弊保证。正式事件刷新、范围、概率、保底和重复补偿仍待设计。',
   '## 设计与实现变更记录',
   table(['日期', '变更', '状态或影响'], (context.change_log ?? []).map(entry => [entry.date, entry.change, entry.impact])),
   '## 文档维护与 GitHub 同步',
@@ -116,7 +117,7 @@ const sections = [
 const result = sections.filter(Boolean).join('\n\n') + '\n';
 const output = path.join(root, 'docs/PRD.md');
 if (process.argv.includes('--check')) {
-  if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== result) {
+  if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== result) {
     console.error('docs/PRD.md is stale. Run node scripts/sync-prd.mjs.');
     process.exitCode = 1;
   } else console.log(`PRD is current: baseline ${requirements.version}, ${cosmetics.sets.length} set drafts, ${cosmetics.sets.reduce((count, set) => count + set.pieces.length, 0)} named pieces.`);

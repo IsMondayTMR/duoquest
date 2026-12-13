@@ -31,5 +31,9 @@ export function useForegroundLocation() {
     };
   }, []);
   const request = useCallback(() => controller.current?.request(), []);
-  return { ...location, request };
+  const currentFix = useCallback(() => {
+    const snapshot = controller.current?.getSnapshot();
+    return AppState.currentState === 'active' && snapshot?.phase === 'ready' ? snapshot.fix : null;
+  }, []);
+  return { ...location, request, currentFix };
 }

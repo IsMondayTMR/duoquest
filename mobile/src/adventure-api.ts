@@ -31,6 +31,7 @@ const SAFE_ERRORS: Record<string, string> = {
   RPC_ERROR: '冒险服务暂时无法完成操作，请重试。',
   AUTH_ERROR: '暂时无法恢复冒险身份，请检查网络后重试。',
   AUTH_UNAVAILABLE: '暂时无法开始冒险，请稍后重试。',
+  ANONYMOUS_DISABLED: '冒险服务尚未开启匿名登录，可继续浏览地图和自由试穿。',
   CONFIG_REQUIRED: '请先配置冒险服务连接。',
 };
 
@@ -175,7 +176,7 @@ export function createAdventureApi(client: AdventureRpcClient) {
       return normalizeNearby(await call('get_nearby_events', { p_latitude: center[1], p_longitude: center[0], p_radius_m: radiusMeters }));
     },
     async claimChest(eventId: string, fix: PositionFix): Promise<ChestClaim> {
-      if (!isId(eventId) || !fix || !coordinate(fix.coordinate) || !finite(fix.accuracy) || fix.accuracy < 0 ||
+      if (!isId(eventId) || !fix || fix.mocked !== false || !coordinate(fix.coordinate) || !finite(fix.accuracy) || fix.accuracy <= 0 ||
           !Number.isSafeInteger(fix.timestamp) || fix.timestamp < 0 || fix.timestamp > 8_640_000_000_000_000) return fail('INVALID_REQUEST');
       return normalizeClaim(await call('claim_chest', {
         p_event_id: eventId.toLowerCase(), p_latitude: fix.coordinate[1], p_longitude: fix.coordinate[0],

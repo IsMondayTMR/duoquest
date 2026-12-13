@@ -14,7 +14,8 @@ export const supabaseConfiguration = Object.freeze({
   namespace: config?.namespace ?? null,
 });
 export const supabase = config ? createClient(config.url, config.publishableKey, {
-  auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock },
+  auth: { storage: AsyncStorage, storageKey: `duoquest-auth-${config.namespace}`, autoRefreshToken: true,
+    persistSession: true, detectSessionInUrl: false, lock: processLock },
 }) : null;
 
 // Reading an existing session never creates an account or grants inventory.
@@ -39,6 +40,7 @@ export function ensureAdventureUser(): Promise<string> {
       if (cachedError) throw new AdventureApiError('AUTH_ERROR');
       if (cached.session?.user.id) return cached.session.user.id;
       const { data, error } = await client.auth.signInAnonymously();
+      if (error?.code === 'anonymous_provider_disabled') throw new AdventureApiError('ANONYMOUS_DISABLED');
       if (error || !data.user?.id || !data.session) throw new AdventureApiError('AUTH_UNAVAILABLE');
       return data.user.id;
     } catch (error) {
