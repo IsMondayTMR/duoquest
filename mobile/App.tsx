@@ -1,8 +1,8 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Mapbox from '@rnmapbox/maps';
-import { initialMapState, mapReducer, publicMapboxToken } from './src/map-state';
+import { initialMapState, locationControl, mapReducer, publicMapboxToken } from './src/map-state';
 import { useForegroundLocation } from './src/useForegroundLocation';
 import type { LocationSnapshot } from './src/location-controller';
 import fantasyStyle from './src/fantasy-style.json';
@@ -23,21 +23,24 @@ const LOAD_TIMEOUT_MS = 30_000;
 const FANTASY_STYLE_JSON = JSON.stringify(fantasyStyle);
 const LOAD_ERROR = '地图加载失败。请检查网络及 Mapbox token，然后重试。';
 
-function locationDescription(location: LocationSnapshot, following: boolean) {
+function locationSubtitle(location: LocationSnapshot, following: boolean) {
+  if (!location.fix) return location.phase === 'idle' ? '地图预览 · 点右下角箭头定位' : '地图预览 · 尚无实时位置';
+  const { accuracy, mocked } = location.fix;
+  const mode = following ? '跟随中' : '自由浏览';
+  return [mocked ? '模拟位置' : '我的位置', mode, accuracy === null ? null : `精度约 ${Math.round(accuracy)} 米`]
+    .filter(Boolean).join(' · ');
+}
+
+function locationDescription(location: LocationSnapshot) {
   switch (location.phase) {
-    case 'ready': {
-      const accuracy = location.fix?.accuracy;
-      const precision = accuracy === null || accuracy === undefined ? '位置已更新。' : `定位精度约 ${Math.round(accuracy)} 米。`;
-      return { title: following ? '已定位 · 跟随中' : '已定位 · 自由浏览', body: precision + (following ? '拖动地图可自由浏览。' : '点击“回到当前位置”恢复跟随。') };
-    }
     case 'requesting': return { title: '正在请求定位权限', body: '请在系统提示中选择是否允许定位。地图仍可自由浏览。' };
     case 'locating': return { title: '正在获取位置', body: '正在等待新的位置更新，你仍可自由浏览地图。' };
-    case 'denied': return { title: '定位未授权', body: location.canAskAgain ? '你可以继续浏览地图，也可再次点击按钮授权定位。' : '你可以继续浏览地图。需要定位时，请在应用设置中允许位置权限。' };
+    case 'denied': return { title: '定位未授权', body: location.canAskAgain ? '可继续浏览地图，或点右下角箭头重新授权。' : '可继续浏览地图，或点右下角箭头打开应用设置，允许定位。' };
     case 'disabled': return { title: '系统定位已关闭', body: '地图仍可浏览。请在系统设置中开启定位，再重试。' };
-    case 'timeout': return { title: '暂时未获取到位置', body: '定位时间较长。你可以继续浏览，或点击“重试定位”。' };
+    case 'timeout': return { title: '暂时未获取到位置', body: '可继续浏览地图，或点右下角箭头重试。' };
     case 'error': return { title: '暂时无法定位', body: '请检查系统定位和权限后重试。地图仍可浏览。' };
     case 'paused': return { title: '定位已暂停', body: '返回 App 后会重新检查定位权限和位置。' };
-    default: return { title: '地图已显示', body: '点击“使用我的位置”显示当前位置。' };
+    default: return null;
   }
 }
 
@@ -60,8 +63,10 @@ function MapScreen() {
   const attempt = state.attempt;
   const activeAttempt = useRef(attempt);
   activeAttempt.current = attempt;
-  const positionText = locationDescription(location, following);
-  const locating = location.phase === 'requesting' || location.phase === 'locating';
+  const arrow = locationControl(location, following);
+  const notice = state.status === 'error' ? { title: '暂时无法加载', body: state.message } :
+    state.status === 'loading' ? { title: '正在加载地图', body: '正在连接 Mapbox，请稍候。' } :
+    locationDescription(location);
 
   useEffect(() => {
     if (state.status !== 'ready' || !followIntent.current || !following || !location.fix) return;
@@ -210,23 +215,15 @@ function MapScreen() {
       <SafeAreaView pointerEvents="box-none" style={styles.overlay} edges={['top', 'left', 'right']}>
         <View style={styles.header} pointerEvents="none">
           <Text style={styles.brand}>DUOQUEST</Text>
-          <Text style={styles.subtitle}>{location.fix ? (location.fix.mocked ? '模拟位置' : '我的位置') : '地图预览 · 尚无实时位置'}</Text>
+          <Text style={styles.subtitle}>{locationSubtitle(location, following)}</Text>
         </View>
 
-        <View style={styles.card} accessibilityLiveRegion="polite">
+        {notice && <View style={styles.card} accessibilityLiveRegion="polite">
           <View style={styles.statusRow}>
-            {(state.status === 'loading' || (state.status === 'ready' && locating)) && <ActivityIndicator color="#284f43" />}
-            <Text style={styles.statusTitle}>
-              {state.status === 'loading' ? '正在加载地图' : state.status === 'ready' ? positionText.title : '暂时无法加载'}
-            </Text>
+            {state.status === 'loading' && <ActivityIndicator color="#284f43" />}
+            <Text style={styles.statusTitle}>{notice.title}</Text>
           </View>
-          <Text style={styles.body}>
-            {state.status === 'error'
-              ? state.message
-              : state.status === 'ready'
-                ? positionText.body
-                : '正在连接 Mapbox，请稍候。'}
-          </Text>
+          <Text style={styles.body}>{notice.body}</Text>
           {state.status === 'error' && (
             <Pressable
               accessibilityRole="button"
@@ -237,7 +234,7 @@ function MapScreen() {
               <Text style={styles.buttonText}>重新加载</Text>
             </Pressable>
           )}
-        </View>
+        </View>}
         <View style={styles.regions}>
           {PREVIEW_REGIONS.map(region => <Pressable key={region.id} accessibilityRole="button"
             accessibilityLabel={`浏览${region.label}示例区域`}
@@ -251,27 +248,23 @@ function MapScreen() {
           <Text style={styles.statusTitle}>{selectedPlace.name}</Text>
           <Text style={styles.body}>真实地点 · 幻想风格地标　关闭 ×</Text>
         </Pressable>}
-        <View style={[styles.controls, { bottom: insets.bottom + 64 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="打开衣橱"
+        <View pointerEvents="box-none" style={[styles.controls, { bottom: insets.bottom + 64 }]}>
+          <Pressable testID="wardrobe-button" accessibilityRole="button" accessibilityLabel="打开衣橱"
             onPress={() => { setSelectedPlace(null); setWardrobeOpen(true); }}
-            style={styles.wardrobeButton}><Text style={styles.wardrobeButtonText}>衣橱</Text></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="探索附近宝箱"
-            onPress={() => openAdventure()} style={styles.exploreButton}>
-            <Text style={styles.wardrobeButtonText}>探索</Text>
+            style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
+            <Image accessible={false} style={styles.icon} source={require('./assets/map/hanger.png')} />
           </Pressable>
-          <Pressable
-            testID="location-button"
-            accessibilityRole="button"
-            disabled={locating}
-            accessibilityState={{ disabled: locating }}
+          <Pressable testID="explore-button" accessibilityRole="button" accessibilityLabel="探索附近宝箱"
+            onPress={() => openAdventure()} style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
+            <Image accessible={false} style={styles.icon} source={require('./assets/map/chest.png')} />
+          </Pressable>
+          <Pressable testID="location-button" accessibilityRole="button" accessibilityLabel={arrow.label}
+            disabled={arrow.busy} accessibilityState={{ disabled: arrow.busy, busy: arrow.busy }}
             onPress={locate}
-            style={({ pressed }) => [styles.locationButton, pressed && styles.pressed, locating && styles.disabled]}
-          >
-            <Text style={styles.buttonText}>{
-              locating ? '正在定位…' : location.phase === 'denied' && !location.canAskAgain ? '打开应用设置' :
-              location.phase === 'ready' ? (following ? '重新定位' : '回到当前位置') :
-              location.phase === 'idle' ? '使用我的位置' : '重试定位'
-            }</Text>
+            style={({ pressed }) => [styles.iconButton, styles.locationButton, arrow.tracking && styles.tracking, pressed && styles.iconPressed]}>
+            {arrow.busy ? <ActivityIndicator color="#284f43" /> :
+              <Image accessible={false} style={[styles.icon, !arrow.tracking && styles.arrowIdle]}
+                source={require('./assets/map/location-arrow.png')} />}
           </Pressable>
         </View>
       </SafeAreaView>
@@ -298,12 +291,17 @@ const styles = StyleSheet.create({
   button: { alignSelf: 'flex-start', backgroundColor: '#284f43', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12, minHeight: 44, justifyContent: 'center' },
   buttonText: { color: '#fffdf5', fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.75 },
-  disabled: { opacity: 0.65 },
-  controls: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 8 },
-  locationButton: { flexShrink: 1, marginLeft: 'auto', backgroundColor: '#284f43', paddingHorizontal: 16, borderRadius: 24, minHeight: 48, justifyContent: 'center' },
-  wardrobeButton: { backgroundColor: '#fff5d9', paddingHorizontal: 16, borderRadius: 24, minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: '#c5be94' },
-  exploreButton: { backgroundColor: '#ffda83', paddingHorizontal: 16, borderRadius: 24, minHeight: 48, justifyContent: 'center', borderWidth: 1, borderColor: '#b68a46' },
-  wardrobeButtonText: { color: '#38583c', fontSize: 14, fontWeight: '800' },
+  controls: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 12 },
+  iconButton: {
+    width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#fff9e9', borderColor: '#c4a468', borderWidth: 1.5,
+    shadowColor: '#392910', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.22, shadowRadius: 4, elevation: 4,
+  },
+  icon: { width: 32, height: 32 },
+  iconPressed: { transform: [{ scale: 0.93 }], opacity: 0.85 },
+  locationButton: { marginLeft: 'auto' },
+  arrowIdle: { tintColor: '#245443' },
+  tracking: { backgroundColor: '#245443', borderColor: '#ffedba' },
   regions: { flexDirection: 'row', gap: 7, marginTop: 8 },
   region: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: '#fff9e6f5', borderRadius: 18 },
   regionText: { color: '#31543e', fontSize: 12, fontWeight: '600' },

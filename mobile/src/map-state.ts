@@ -1,3 +1,5 @@
+import type { LocationSnapshot } from './location-controller.ts';
+
 export type MapStatus = 'loading' | 'ready' | 'error';
 export type MapState = { attempt: number; status: MapStatus; message: string };
 export type MapAction =
@@ -10,6 +12,17 @@ export const initialMapState: MapState = {
   status: 'loading',
   message: '',
 };
+
+// The spoken action changes as the same arrow requests, retries or recenters.
+export function locationControl(location: LocationSnapshot, following: boolean) {
+  const busy = location.phase === 'requesting' || location.phase === 'locating';
+  const tracking = location.phase === 'ready' && !!location.fix && following;
+  const label = busy ? '正在定位' :
+    location.phase === 'denied' && !location.canAskAgain ? '打开应用设置' :
+    location.phase === 'ready' ? (tracking ? '重新定位' : '回到当前位置') :
+    location.phase === 'idle' ? '使用我的位置' : '重试定位';
+  return { busy, tracking, label };
+}
 
 // Native callbacks from an unmounted map must not change a newer attempt.
 export function mapReducer(state: MapState, action: MapAction): MapState {

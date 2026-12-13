@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialMapState, mapReducer, publicMapboxToken } from '../src/map-state.ts';
+import { initialMapState, locationControl, mapReducer, publicMapboxToken } from '../src/map-state.ts';
+
+test('the location arrow reflects the available action and only highlights while following a fix', () => {
+  const control = (phase, following = true, canAskAgain = true) =>
+    locationControl({ phase, canAskAgain, fix: phase === 'ready' ? { coordinate: [0, 0] } : null }, following);
+  assert.deepEqual(control('idle'), { label: '使用我的位置', busy: false, tracking: false });
+  for (const phase of ['requesting', 'locating']) {
+    assert.deepEqual(control(phase), { label: '正在定位', busy: true, tracking: false });
+  }
+  assert.deepEqual(control('ready'), { label: '重新定位', busy: false, tracking: true });
+  assert.deepEqual(control('ready', false), { label: '回到当前位置', busy: false, tracking: false });
+  assert.equal(control('denied', false, false).label, '打开应用设置');
+  for (const phase of ['denied', 'disabled', 'timeout', 'error']) {
+    assert.deepEqual(control(phase), { label: '重试定位', busy: false, tracking: false });
+  }
+});
 
 test('missing, secret and template tokens cannot initialize the map', () => {
   for (const value of [undefined, '', ' ', 'sk.secret', 'pk.', 'pk.REPLACE_WITH_YOUR_PUBLIC_TOKEN']) {

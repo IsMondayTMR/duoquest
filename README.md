@@ -6,7 +6,7 @@
 
 完整设计、PRD、48件套装草案、待定项和实现状态见 [docs/PRD.md](docs/PRD.md)。每次完成改动后更新需求源，运行 `node scripts/sync-prd.mjs` 与 `node scripts/sync-prd.mjs --check`，验证后提交并推送 GitHub；持续维护约定见 [AGENTS.md](AGENTS.md)。
 
-![幻想地图](docs/screenshots/fantasy-only-position.png)
+<img src="docs/screenshots/map-icon-controls.png" width="320" alt="幻想地图，左下角为衣架和宝箱，右下角为定位箭头">
 
 ## 本地运行
 
@@ -19,9 +19,9 @@ APK、工具链和缓存不提交到 Git。已有本机安装包时，Windows �
 - 地图固定为幻想风格，保留现实道路、水域、建筑与地名。
 - 前台 GPS、位置点、相机跟随和拒绝定位后的浏览可用。
 - 森林单套六件、两件混搭样例、完整穿戴静态效果与本机穿戴恢复可用。
-- M3 开发代码已接入匿名会话、附近宝箱、领取回执、收藏与云端穿戴。本机自由试穿仍独立保存。此前验证的 0.4.1 安装包不含本次改动。
+- M3 开发代码已接入匿名会话、附近宝箱、领取回执、收藏与云端穿戴。本机自由试穿仍独立保存。点击地图左下角的衣架打开衣橱，点击宝箱进入探索，右下角箭头用于定位和恢复跟随。
 
-2026年12月13日，TypeScript、70 项移动端测试、11 项本地数据库测试和 Android / iOS JavaScript 打包通过。开发项目已部署[数据库迁移](supabase/README.md)，未登录读取库存返回 401。匿名登录与领取关闭，未发布事件，云端登录与真机收集仍待验证。
+2026年12月13日，TypeScript、71 项移动端测试、11 项本地数据库测试和 Android / iOS JavaScript 打包通过。开发项目已部署[数据库迁移](supabase/README.md)，未登录读取库存返回 401。匿名登录与领取关闭，未发布事件，云端登录与真机收集仍待验证。
 
 ## 目录
 
