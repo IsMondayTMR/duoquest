@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Mapbox from '@rnmapbox/maps';
 import type { MapChest } from './adventure-api';
@@ -64,6 +64,7 @@ function Action({ label, onPress, disabled = false }: { label: string; onPress: 
 }
 
 function RewardCard({ adventure }: Pick<Props, 'adventure'>) {
+  const { width } = useWindowDimensions();
   const { controller, inventory, reward, pending, syncError } = adventure;
   const item = getWardrobeItem(reward?.receipt.itemId ?? null);
   if (!reward || !inventory || !item) return null;
@@ -71,7 +72,10 @@ function RewardCard({ adventure }: Pick<Props, 'adventure'>) {
   const equipped = inventory.wardrobe.equipped[item.slot] === item.id;
   const owned = hasOwnedItem(inventory, item.id);
   return <View style={[styles.row, styles.reward]}>
-    <AvatarPreview state={wardrobeReducer(inventory.wardrobe, action)} size={84} />
+    <View style={styles.rewardFigure} pointerEvents="none">
+      <View style={styles.rewardHalo} />
+      <AvatarPreview state={wardrobeReducer(inventory.wardrobe, action)} size={Math.min(156, width * 0.36)} />
+    </View>
     <View style={[styles.grow, styles.rewardInfo]}>
       <Text accessibilityLiveRegion="polite" style={styles.kicker}>
         {reward.idempotent ? '已领取' : reward.alreadyOwned ? '已拥有这件装扮' : '获得新装扮'}
@@ -216,8 +220,10 @@ const styles = StyleSheet.create({
   actionText: { color: '#fff9e8', fontSize: 14, fontWeight: '700' },
   disabled: { backgroundColor: '#748375' },
   error: { color: '#913d27', lineHeight: 21 },
-  reward: { backgroundColor: '#faedc6', borderColor: '#e5cb8e', borderWidth: 1, borderRadius: 18, padding: 14 },
-  rewardInfo: { gap: 6 },
+  reward: { backgroundColor: '#faedc6', borderColor: '#e5cb8e', borderWidth: 1, borderRadius: 18, paddingHorizontal: 14 },
+  rewardFigure: { width: '35%', alignItems: 'center', justifyContent: 'center' },
+  rewardHalo: { position: 'absolute', width: '100%', aspectRatio: 1, borderRadius: 500, backgroundColor: '#fffae9' },
+  rewardInfo: { gap: 6, paddingVertical: 14 },
   detail: { color: '#675530', fontSize: 13, lineHeight: 18 },
   restart: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: '#fffdf5', borderWidth: 1, borderColor: '#e4dbbf', borderRadius: 18, padding: 14, gap: 10 },

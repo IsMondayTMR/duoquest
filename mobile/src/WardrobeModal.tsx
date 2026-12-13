@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AVATAR_MAP_IMAGES, avatarLayers } from './avatar-assets';
+import { useTraveler } from './TravelerContext';
 import { getOwnedSetCount } from './adventure-state';
 import type { AdventureState } from './adventure-state';
 import {
@@ -12,10 +13,77 @@ import type { WardrobeAction, WardrobeSlot, WardrobeState } from './wardrobe-sta
 import type { WardrobeSaveStatus } from './useWardrobe';
 
 export function AvatarPreview({ state, size = 180 }: { state: WardrobeState; size?: number }) {
+  const { traveler } = useTraveler();
   return <View style={{ width: size, height: size * 1.25 }} pointerEvents="none">
-    {avatarLayers(state).filter(layer => layer.visible).map(layer => <Image key={layer.slot}
-      source={AVATAR_MAP_IMAGES[layer.image]} resizeMode="contain"
+    {avatarLayers(state, traveler).filter(layer => layer.visible).map(layer => <Image key={layer.slot}
+      source={AVATAR_MAP_IMAGES[layer.image]} resizeMode="contain" fadeDuration={0}
       style={{ position: 'absolute', left: 0, top: 0, width: size, height: size * 1.25 }} />)}
+  </View>;
+}
+
+function TravelerPicker() {
+  const { traveler, selectTraveler, restore, status } = useTraveler();
+  const loading = status === 'loading';
+  return <>
+    <View style={styles.picker} accessibilityRole="radiogroup" accessibilityLabel="旅人">
+      <Text style={styles.pickerTitle}>旅人</Text>
+      {(['girl', 'boy'] as const).map(choice => {
+        const selected = traveler === choice;
+        const label = choice === 'girl' ? '女生' : '男生';
+        return <Pressable key={choice} disabled={loading} accessibilityRole="radio" accessibilityLabel={label}
+          accessibilityState={{ checked: selected, disabled: loading }} onPress={() => selectTraveler(choice)}
+          style={({ pressed }) => [styles.traveler, selected && styles.travelerActive, pressed && { opacity: 0.8 }]}>
+          <View style={styles.portrait}>
+            <Image accessible={false} fadeDuration={0} source={AVATAR_MAP_IMAGES[`dq-${choice}-face`]} style={styles.face} />
+          </View>
+          <Text style={[styles.travelerName, selected && styles.travelerNameActive]}>{label}</Text>
+        </Pressable>;
+      })}
+    </View>
+    {(status === 'read-error' || status === 'save-error') &&
+      <Pressable accessibilityRole="button" onPress={() => status === 'read-error' ? restore() : selectTraveler(traveler)}
+        style={styles.retry}>
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {status === 'read-error' ? '未能读取旅人选择，点此重试' : '旅人选择未保存，点此重试'}
+        </Text>
+      </Pressable>}
+  </>;
+}
+
+// Focus each thumbnail on its piece in the shared 4:5 canvas. Keep all layers
+// together so the detail crop matches what the player sees when wearing it.
+const itemFocus: Record<WardrobeSlot, { x: number; y: number; width: number }> = {
+  head:   { x: 0.50, y: 0.115, width: 212 },
+  top:    { x: 0.50, y: 0.30, width: 181 },
+  bottom: { x: 0.50, y: 0.46, width: 188 },
+  shoes:  { x: 0.50, y: 0.79, width: 168 },
+  back:   { x: 0.50, y: 0.46, width: 104 },
+  hand:   { x: 0.66, y: 0.44, width: 186 },
+};
+
+function ItemThumbnail({ slot, itemId }: { slot: WardrobeSlot; itemId: string }) {
+  const { x, y, width } = itemFocus[slot];
+  const sample = { equipped: { ...initialWardrobeState.equipped, [slot]: itemId } };
+  return <View style={styles.thumbnail} pointerEvents="none">
+    <View style={{ position: 'absolute', left: 32 - x * width, top: 35 - y * width * 1.25 }}>
+      <AvatarPreview state={sample} size={width} />
+    </View>
+  </View>;
+}
+
+function WardrobeFigure({ state }: { state: WardrobeState }) {
+  const { height, width } = useWindowDimensions();
+  const size = Math.min(width - 48, Math.max(235, Math.min(292, height * 0.32)));
+  const halo = size * 0.84;
+  const shadow = size * 0.38;
+  return <View pointerEvents="none" style={styles.figure} accessible accessibilityLabel="当前穿戴角色预览">
+    <View style={[styles.orbit, { width: halo, height: halo, top: size * 0.12 }]}>
+      <View style={styles.halo} />
+      <View style={[styles.jewel, { left: -4 }]} />
+      <View style={[styles.jewel, { right: -4 }]} />
+    </View>
+    <View style={[styles.shadow, { width: shadow, top: size * 1.25 * 0.92 - shadow / 2 }]} />
+    <AvatarPreview state={state} size={size} />
   </View>;
 }
 
@@ -86,12 +154,12 @@ export function WardrobeModal(props: Props) {
         </View> : <Text style={styles.description}>
           {cloud ? '试穿仅保存在本机，不影响收藏和地图角色。' : '自由试穿六个部位，搭配你的冒险旅装。'}
         </Text>}
-        <View style={[styles.stage, effect && styles.stageActive]} accessibilityLabel="当前穿戴角色预览">
-          <View style={styles.halo} />
-          <AvatarPreview state={state} />
+        <View style={[styles.stage, effect && styles.stageActive]}>
+          <TravelerPicker />
+          <WardrobeFigure state={state} />
           <Text style={styles.setName}>森之精灵 · 已穿戴 {count}/6</Text>
           <Text style={[styles.effect, effect && styles.effectActive]} accessibilityLiveRegion="polite">
-            {effect ? '森林微光已激活' : '穿齐六件，点亮森林微光'}
+            {effect ? '森林微光 · 专属姿势' : '穿齐六件，解锁专属姿势'}
           </Text>
         </View>
         <View style={styles.actions}>
@@ -124,12 +192,11 @@ export function WardrobeModal(props: Props) {
           const action = locked ? '未获得' : selected ? '已穿戴' : '穿戴';
           const detail = `${SET_LABELS[item.setId]} · ${RARITY_LABELS[item.rarity]}`;
           const source = inventory && receipt && formatChestAcquisition(receipt.obtainedAt, inventory.practice);
-          const sampleState = { equipped: { ...initialWardrobeState.equipped, [slot]: item.id } };
           return <Pressable key={item.id} accessibilityRole="button"
             accessibilityLabel={[item.name, SLOT_LABELS[slot], detail, source, action].filter(Boolean).join('，')}
             accessibilityState={{ selected, disabled }} disabled={disabled} onPress={() => dispatch({ type: 'equip', itemId: item.id })}
             style={[styles.item, selected && styles.itemActive, locked && styles.itemLocked]}>
-            <View style={styles.thumbnail}><AvatarPreview state={sampleState} size={54} /></View>
+            <ItemThumbnail slot={slot} itemId={item.id} />
             <View style={styles.itemText}>
               <Text style={styles.itemName}>{item.name}</Text>
               <Text style={styles.itemDetail}>{detail}</Text>
@@ -164,12 +231,24 @@ const styles = StyleSheet.create({
   modes: { marginBottom: 10 },
   cloudStatus: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 4 },
   error: { color: '#963b25' },
-  stage: { backgroundColor: '#eceddd', borderRadius: 24, alignItems: 'center', paddingVertical: 8, overflow: 'hidden', borderWidth: 1, borderColor: '#dfe4ce' },
-  stageActive: { backgroundColor: '#e3edcf', borderColor: '#a4bd7a' },
-  halo: { position: 'absolute', width: 184, height: 184, borderRadius: 92, top: 20, backgroundColor: '#fff7dbb0' },
-  setName: { fontSize: 16, fontWeight: '800', color: '#345c43', marginTop: -8 },
-  effect: { color: '#73806b', fontSize: 12, marginTop: 4, marginBottom: 4 },
-  effectActive: { color: '#437727', fontWeight: '700' },
+  stage: { backgroundColor: '#e6eee5', borderRadius: 24, alignItems: 'center', paddingBottom: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#d0ddd2' },
+  stageActive: { backgroundColor: '#d3e7da', borderColor: '#9bba97' },
+  picker: { flexDirection: 'row', gap: 4, alignItems: 'center', backgroundColor: '#fffdf2ca', borderRadius: 28, marginTop: 12, padding: 3 },
+  pickerTitle: { fontWeight: '700', color: '#547265', fontSize: 13, marginLeft: 12, marginRight: 6 },
+  traveler: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 22, paddingLeft: 5, paddingRight: 14 },
+  travelerActive: { backgroundColor: '#265848' },
+  travelerName: { fontSize: 13, fontWeight: '700', color: '#426453' },
+  travelerNameActive: { color: '#fff9de' },
+  portrait: { width: 34, height: 34, overflow: 'hidden', borderRadius: 17, backgroundColor: '#f9e5b8' },
+  face: { position: 'absolute', width: 116, height: 145, top: -4, left: -41 },
+  figure: { alignItems: 'center' },
+  orbit: { position: 'absolute', justifyContent: 'center', borderRadius: 500, borderWidth: 1, borderColor: '#bfaa75', padding: 9 },
+  halo: { flex: 1, backgroundColor: '#fcf8e6', borderRadius: 500 },
+  jewel: { position: 'absolute', width: 7, height: 7, backgroundColor: '#af8d46', transform: [{ rotate: '45deg' }] },
+  shadow: { position: 'absolute', aspectRatio: 1, backgroundColor: '#385f5529', borderRadius: 500, transform: [{ scaleY: 0.12 }] },
+  setName: { fontSize: 16, fontWeight: '800', color: '#275649', marginTop: -4 },
+  effect: { color: '#526b63', fontSize: 12, marginTop: 4 },
+  effectActive: { color: '#326943', fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 10, marginVertical: 12 },
   primary: { flex: 1, minHeight: 46, justifyContent: 'center', alignItems: 'center', backgroundColor: '#315a44', borderRadius: 14 },
   primaryText: { color: '#fff7de', fontSize: 14, fontWeight: '700' },
@@ -188,7 +267,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fffdf5', borderWidth: 1, borderColor: '#e5e5d5', borderRadius: 16, padding: 10, gap: 12, marginBottom: 8 },
   itemActive: { borderColor: '#789963', backgroundColor: '#f1f5e7' },
   itemLocked: { backgroundColor: '#efece2', borderColor: '#e7e4d9' },
-  thumbnail: { width: 64, height: 70, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ebeedd', borderRadius: 12 },
+  thumbnail: { width: 64, height: 70, overflow: 'hidden', backgroundColor: '#e5ede3', borderRadius: 12 },
   itemText: { flex: 1, gap: 5 },
   itemName: { color: '#36523c', fontSize: 14, fontWeight: '700' },
   itemDetail: { color: '#586751', fontSize: 12, lineHeight: 16 },

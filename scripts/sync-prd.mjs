@@ -29,7 +29,8 @@ const list = values => values.map(value => `- ${value}`).join('\n');
 const shiftHeadings = markdown => markdown.replace(/^(#{1,5}) /gm, '$1# ');
 const body = requirements.snapshot.blocks.map(block => shiftHeadings(block.markdown)).join('\n\n');
 const map = context.established_design.map;
-const prototype = context.implementation_verified.mobile_wardrobe.assets;
+const atlas = context.implementation_verified.mobile_anime_atlas;
+const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
@@ -39,7 +40,11 @@ const sections = [
   `需求基线 **${requirements.version}** · 汇总更新 **${requirements.updated_on}** · 当前 App **${mobile.version}**。`,
   '本稿区分已确认要求、沿用设计、未确认提案、延期内容和实际实现。历史交付记录保留对应版本；当前地图固定为幻想 RPG 风格。',
   '## 当前可运行交付',
-  '[当前地图与图标按钮](screenshots/map-icon-controls.png)',
+  atlas.summary,
+  '[两位旅人](screenshots/atlas-travelers.png) · [地图角色](screenshots/atlas-position.png) · [男生衣橱](screenshots/atlas-boy.png) · [女生衣橱](screenshots/atlas-girl.png) · [城市](screenshots/atlas-city.png) · [公园](screenshots/atlas-park.png) · [湖泊](screenshots/atlas-lake.png)',
+  atlas.checks,
+  '### 先前的图标与练习版验证',
+  '[地图与图标按钮](screenshots/map-icon-controls.png)',
   foundation.checks.android_map_controls,
   '[本机练习奖励](screenshots/practice-reward.png) · [重启后恢复衣橱](screenshots/practice-restored.png)',
   foundation.checks.android_practice,
@@ -71,12 +76,12 @@ const sections = [
   table(['项目', '设计规划', '当前技术原型'], [
     ['基础角色', `${cosmetics.planned_assets.base_characters}个人物模板`, `${prototype.base_characters}个共享锚点基底`],
     ['套装部件', `${cosmetics.planned_assets.individual_pieces}件，八套草案`, `${prototype.forest_pieces}件森林套装`],
-    ['完整效果', `${cosmetics.planned_assets.set_effect_definitions}种效果定义`, `${prototype.effect_layers}层静态森林效果`],
+    ['完整效果', `${cosmetics.planned_assets.set_effect_definitions}种效果定义`, `${prototype.set_poses}种森林套装姿势和${prototype.effect_layers}层光圈`],
     ['混搭验证', '不同主题同槽兼容', `${prototype.mixing_samples.length}件样例：旅行帽、咖啡杯`],
-    ['运行资源', 'SVG 编辑源与 PNG 运行资源', `${prototype.runtime_layers}张独立透明运行层，${prototype.width}×${prototype.height}`],
+    ['运行资源', '保留分件源与 PNG 运行资源', `${prototype.runtime_layers}张独立透明运行层，${prototype.width}×${prototype.height}`],
   ]),
   `资产规划共${cosmetics.planned_assets.total_design_items}个设计项，实际文件数量随渲染与适配变化。${cosmetics.rendering_plan}。`,
-  `当前固定层序：${prototype.layer_order.join(' → ')}；脚底锚点为 (${prototype.feet_anchor.join(', ')})。运行时逐层组合，预合成图片仅供美术检查。`,
+  `运行时按 ${prototype.layer_order.join(' → ')} 的顺序绘制，脚底锚点为 (${prototype.feet_anchor.join(', ')})。日常穿戴按部位叠加，穿齐森林六件后只显示光圈和所选旅人的专属姿势。美术检查用的合成图不参与运行。`,
   '### 尚未确认的装扮扩展',
   list(cosmetics.unconfirmed_extensions),
   '## 自动旅行完整备选提案',

@@ -1,4 +1,8 @@
-# Layered avatar technical prototype
+# Layered anime traveler
+
+The active avatar uses [traveler-v2](traveler-v2/manifest.json). The map, wardrobe, thumbnails and reward card assemble the same layers. See the [source art and packing instructions](../../art/atlas/README.md). The original assets below remain for the historical prototype.
+
+## Original layered avatar prototype
 
 Original front-facing chibi artwork authored as SVG geometry in `mobile/scripts/generate-avatar-assets.mjs`. It was not cut from a whole-character PNG. The SVG and PNG files in this folder are the editable source and runtime layers for a technical wardrobe prototype, not final production art.
 

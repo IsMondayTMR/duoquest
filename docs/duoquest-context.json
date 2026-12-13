@@ -101,11 +101,41 @@
       "source": "current_chat",
       "quote": "我们可以default用幻想风格把选项给去掉 我们只有幻想风格",
       "decision": "App固定使用完整幻想RPG地图，移除地图风格切换选项"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "now the character is too childish, I want it to be more japanese anime like. 2D character. Maybe like genshin impact 2 d character",
+      "decision": "角色转向较成熟的日系二维动漫人物，采用原创设计"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "Also the layer of the map is not anime enough usethe same standard, I want the map layer to be fantasy and now it looks like normal map just with a didfferent layer",
+      "decision": "地图和角色采用同一套日系幻想美术，底图、地形、水域、道路和地标一并绘制"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "the full set of cloth should have a special pose and is is not like on and put down. also the character can be more like age around 16 not lie an adult",
+      "decision": "旅人约 16 岁，穿齐套装时摆出专属姿势。"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "should be more cute, like ania or the animation character. Also design a mail character user can choose gender",
+      "decision": "保留可爱的原创日系动漫风格，玩家可以选择女生或男生。"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "this version of character looks good. but the male character is mail so the pose should be more male ",
+      "decision": "保留已认可的角色外观。男生的森林套装姿势改成双脚分开站稳、单手叉腰，另一手握住立在身旁的蘑菇法杖。"
     }
   ],
   "established_design": {
     "map": {
-      "art": "明亮日系幻想RPG；浅金道路、浅绿地形、暖米色真实建筑轮廓、透明平面地标、Q版角色",
+      "art": "明亮日系 2D 幻想世界，手绘草甸、树冠、水面与浅滩，金色道路、暖色屋顶和聚落插画，搭配可爱的少年和少女旅人。",
       "geometry": "保留真实道路、建筑、水域、地名、坐标；按真实山地、水域、草地、森林等类别自动适配",
       "ui": "全屏地图。左下角衣架打开衣橱，宝箱进入探索，右下角箭头定位或恢复跟随。定位状态收在顶部，权限与错误单独提示。保留读屏标签。人物档案、图层、记录与搜索继续规划，地点详情用底部面板",
       "zoom": "按缩放层级切换密度、尺寸及显示范围；角色/宝箱保持适当屏幕尺寸，隐藏过大的区域装饰",
@@ -159,7 +189,7 @@
       "手持物"
     ],
     "mixing": true,
-    "full_set_effect": "当前六件均装备同一套装才激活；拥有整套但未穿齐不激活；视觉效果，无战斗属性",
+    "full_set_effect": "实际穿齐同套六件才显示专属姿势与主题特效。仅拥有整套不激活，混搭或缺件立即恢复日常站姿。效果无战斗属性。",
     "rarity_tiers": [
       "普通",
       "优秀",
@@ -294,17 +324,17 @@
       "set_effect_definitions": 8,
       "total_design_items": 58
     },
-    "rendering_plan": "统一身体比例、姿势、画布、锚点及前后遮挡；SVG编辑源文件，PNG运行资源",
+    "rendering_plan": "日常换装统一姿势、画布、锚点与前后遮挡，完整套装按旅人切换专属立绘。保留美术源文件，部署分层 PNG",
     "unconfirmed_extensions": [
       "重复装扮转碎片及兑换",
       "情侣限定套装",
-      "专属待机动作",
+      "额外的动态待机动画",
       "实时天气及季节掉落"
     ],
     "technical_prototype": {
-      "as_of": "2026-12-10",
-      "path": "mobile/assets/avatar",
-      "status": "单个基础模板、森林六件、两件混搭与一层静态效果已制作和模拟器叠加验证；正式8套和第二角色仍为计划"
+      "as_of": "2026-12-13",
+      "path": "mobile/assets/avatar/traveler-v2",
+      "status": "两位旅人可选。森林六件和两件混搭样例支持分件换装，完整森林套装为每位旅人提供专属静态姿势。正式发布套装数量仍待确认。"
     }
   },
   "travel_frog_proposal": {
@@ -758,7 +788,7 @@
       "checks": {
         "state_model_tests": 17,
         "database_smoke_tests": 11,
-        "mobile_total_tests": 79,
+        "mobile_total_tests": 86,
         "typescript": "通过",
         "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证",
         "expo_exports": [
@@ -797,6 +827,54 @@
         "mobile/start-practice.cmd"
       ],
       "practice_integration": "Windows 运行 mobile/start-practice.cmd，点宝箱和“开始练习”。仅独立 x86_64 模拟器包使用本机练习入口，按固定顺序发放六件森林装扮。练习只保存回执与穿戴，不保存坐标或连接云端收藏。"
+    },
+    "mobile_anime_atlas": {
+      "as_of": "2026-12-13",
+      "summary": "旅人衣橱可切换两位约 16 岁的原创日系动漫角色，选择保存在本机。穿齐「森之精灵」时，女生抬腿迎接金蝶，男生双脚分开站稳，一手叉腰，一手扶着蘑菇法杖。换掉任意一件后恢复分层穿戴。地图、衣橱和奖励卡共用旅人选择。手绘草木、浅滩、屋顶和聚落插图随实际地理数据呈现。",
+      "checks": "在 Android API 36 x86_64 模拟器上，标准包和练习包都通过了衣橱角色切换和套装姿势检查。练习包还验证了缺件恢复站姿、重启保留选择、圣何塞、金门公园、太浩湖和模拟定位角色。该练习包使用本机专用的 Mapbox 证书配置。标准包在该模拟器上无法验证地图证书链，重试后仍未加载地图。自动测试覆盖两位旅人各 144 种搭配，共 288 种。物理真机和 iOS 原生仍待验证。",
+      "art_sources": "mobile/art/atlas",
+      "assets": {
+        "directory": "mobile/assets/avatar/traveler-v2",
+        "source": "原创 PNG 图集和图层打包脚本",
+        "runtime_layers": 16,
+        "base_characters": 2,
+        "forest_pieces": 6,
+        "mixing_samples": [
+          "traveler-head",
+          "cafe-hand"
+        ],
+        "effect_layers": 1,
+        "width": 512,
+        "height": 640,
+        "feet_anchor": [
+          256,
+          590
+        ],
+        "layer_order": [
+          "effect",
+          "back",
+          "shoes",
+          "top",
+          "bottom",
+          "base",
+          "head",
+          "hand"
+        ],
+        "manifest": "mobile/assets/avatar/traveler-v2/manifest.json",
+        "generator": "mobile/scripts/pack-traveler.mjs",
+        "set_poses": 2
+      },
+      "map": {
+        "directory": "mobile/assets/map/atlas",
+        "terrain_tiles": 7,
+        "new_landmark_sprites": 12,
+        "retained_landmark": "lighthouse",
+        "generator": "mobile/scripts/pack-map-atlas.mjs",
+        "style": "mobile/src/fantasy-style.json",
+        "projection": "2D",
+        "notes": "底图树冠和村舍等仅作插画装饰。真实地物分类、坐标和可领取事件独立。街道和建筑细节按缩放逐渐显示。"
+      },
+      "preference": "AsyncStorage 单独保存旅人选择，首次默认女生。切换不改变各模式的穿戴、库存、位置或领取资格。"
     }
   },
   "planned_technology": {
@@ -805,7 +883,7 @@
     "terrain": "Terrain v2 分类纹理和矢量 hillshade 已通过 Android 模拟器渲染验证；纯2D，无DEM/3D地形",
     "backend": "Supabase Auth 与 PostgreSQL 已接入开发代码，Storage 与 Realtime 仍为方案",
     "exploration": "H3",
-    "sprites": "地图复用既有PNG；新增统一256×320 SVG源与PNG分层角色技术原型，正式美术仍需制作",
+    "sprites": "日系 2D 手绘地图图集和 512×640 分层人物，地图、换装和奖励预览共用旅人选择和完整套装姿势。",
     "verification": "文档可行性与现有源码不能替代真机构建和SDK渲染测试",
     "location": "expo-location 前台监听已实现；无后台定位或位置前台服务。",
     "local_persistence": "expo-file-system 55.0.26，版本化本机穿戴主记录和备份；尚非账号库存或云同步"
@@ -964,6 +1042,11 @@
       "date": "2026-12-13",
       "change": "M3 奖励预览、立即穿戴、衣橱详情与独立模拟器练习版",
       "impact": "模拟器六件套收集、保存与恢复通过。79 项移动端测试、11 项本地数据库测试通过。练习不向云端发放奖励。"
+    },
+    {
+      "date": "2026-12-13",
+      "change": "手绘幻想地图、男女旅人选择与森林套装专属姿势",
+      "impact": "16 张人物运行层、7 张地表纹理与 12 张新地标插图。新增两位旅人的本机切换与两种完整套装姿势，保留原有穿戴 ID、地理数据与领取条件。86 项移动端测试和 11 项本地数据库测试通过。"
     }
   ]
 }

@@ -1,0 +1,116 @@
+{
+  "width": 512,
+  "height": 640,
+  "anchor": {
+    "x": 256,
+    "y": 590
+  },
+  "order": [
+    "effect",
+    "back",
+    "shoes",
+    "top",
+    "bottom",
+    "base",
+    "head",
+    "hand"
+  ],
+  "files": [
+    {
+      "id": "starter-top",
+      "slot": "top",
+      "file": "starter-top.png",
+      "sha256": "e88038f50ae12bf4e6e32c515c5a9bbbe5fe520d0cf0671c045c6fb9388e8751"
+    },
+    {
+      "id": "starter-bottom",
+      "slot": "bottom",
+      "file": "starter-bottom.png",
+      "sha256": "11fe059b9659d3ee119af454f9e0eb05ce7a1567f8e97ea71cb54c4905ce5277"
+    },
+    {
+      "id": "starter-shoes",
+      "slot": "shoes",
+      "file": "starter-shoes.png",
+      "sha256": "33b0cf6ffa985344d7788566921b0925b9fd7af8933b17bca831b5b6d5843586"
+    },
+    {
+      "id": "forest-top",
+      "slot": "top",
+      "file": "forest-top.png",
+      "sha256": "fb2eef0c20ba4ec4c69039e3b2769ca7f699b53ca687adb888a3a031a4ea068f"
+    },
+    {
+      "id": "forest-bottom",
+      "slot": "bottom",
+      "file": "forest-bottom.png",
+      "sha256": "79b2a0d09d1637f991e0f439c5afe7b5031b915010235a9bfbad6dfb25e1d21c"
+    },
+    {
+      "id": "forest-shoes",
+      "slot": "shoes",
+      "file": "forest-shoes.png",
+      "sha256": "50b0ff835af1ed32e4e7b9f525175c50c25bd07177a65e239e95a94525023f7e"
+    },
+    {
+      "id": "girl-face",
+      "slot": "base",
+      "file": "girl-face.png",
+      "sha256": "6f87e46465d10a1ffbf14b3aff71d2a43aa4d5f76071aba0d50b94997bc6fb38"
+    },
+    {
+      "id": "boy-face",
+      "slot": "base",
+      "file": "boy-face.png",
+      "sha256": "cd4ca3b3737f4feaa7de212f0b00fb55d7f40da8a3198c66883375da0b8a94fd"
+    },
+    {
+      "id": "forest-back",
+      "slot": "back",
+      "file": "forest-back.png",
+      "sha256": "b88b43cc2212256853dbc773e7b3539f77a18657f3e8d7d5944186f00a9ca44e"
+    },
+    {
+      "id": "forest-head",
+      "slot": "head",
+      "file": "forest-head.png",
+      "sha256": "db43867075bfd481c8834baca30a4591fb8b4ad3040dda8ecf3f071a248a563c"
+    },
+    {
+      "id": "traveler-head",
+      "slot": "head",
+      "file": "traveler-head.png",
+      "sha256": "0a5b56533abc505e04cc4694651ea7c03b432c60f5cf2626b407e726f0aebb17"
+    },
+    {
+      "id": "forest-hand",
+      "slot": "hand",
+      "file": "forest-hand.png",
+      "sha256": "aa73232891422529632c1bb9fde2ac2a58a4574842093b735303f6db0f68e6ab"
+    },
+    {
+      "id": "cafe-hand",
+      "slot": "hand",
+      "file": "cafe-hand.png",
+      "sha256": "2d3fe5b6802184ad5b40a85cf1d38d21ebf357729492429a085adce6bb175acd"
+    },
+    {
+      "id": "girl-forest-pose",
+      "slot": "base",
+      "file": "girl-forest-pose.png",
+      "sha256": "8404122fa8459cea5fad177e8e09008377ceb613529b7a811fe2bcab2256d806"
+    },
+    {
+      "id": "boy-forest-pose",
+      "slot": "base",
+      "file": "boy-forest-pose.png",
+      "sha256": "701dbf990150dfa548c1747da5ca22109d37bf6df23e16f182e2a2024fa252dc"
+    },
+    {
+      "id": "forest-effect",
+      "slot": "effect",
+      "file": "forest-effect.png",
+      "sha256": "8425e1d03745cfa7e6277e731e53d845700490665df103db7edc1b40d1785f3a"
+    }
+  ]
+}

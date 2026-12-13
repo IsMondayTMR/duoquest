@@ -13,6 +13,7 @@ import type { CameraSnapshot } from './src/map-theme';
 import { useWardrobe } from './src/useWardrobe';
 import { WardrobeModal } from './src/WardrobeModal';
 import { AVATAR_MAP_IMAGES, avatarLayers } from './src/avatar-assets';
+import { TravelerProvider, useTraveler } from './src/TravelerContext';
 import { useAdventure } from './src/useAdventure';
 import type { AdventureBackend } from './src/useAdventure';
 import { AdventureSheet, ChestMarkers } from './src/AdventureSheet';
@@ -46,6 +47,7 @@ function locationDescription(location: LocationSnapshot) {
 }
 
 function MapScreen({ backend }: { backend: AdventureBackend }) {
+  const { traveler } = useTraveler();
   const insets = useSafeAreaInsets();
   const [state, dispatch] = useReducer(mapReducer, initialMapState);
   const location = useForegroundLocation();
@@ -199,11 +201,17 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
             type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: location.fix.coordinate },
           }}>
             {[
-            <Mapbox.CircleLayer key="halo" id="device-position-halo" style={{ circleRadius: 15, circleColor: '#2084ec', circleOpacity: 0.18 }} />,
-            <Mapbox.CircleLayer key="dot" id="device-position-dot" style={{ circleRadius: 6, circleColor: '#1679dd', circleStrokeColor: '#ffffff', circleStrokeWidth: 3 }} />,
-            ...avatarLayers(adventure.inventory?.wardrobe ?? wardrobe.state).map(layer => <Mapbox.SymbolLayer key={layer.slot} id={`device-avatar-${layer.slot}`} style={{
-              iconImage: layer.image, iconSize: 0.30, iconAnchor: 'bottom', iconOffset: [0, 36],
-              iconOpacity: layer.visible ? 1 : 0, iconAllowOverlap: true, iconIgnorePlacement: true,
+            <Mapbox.CircleLayer key="light" id="device-avatar-light" style={{
+              circleTranslate: [0, -61], circleTranslateAnchor: 'viewport',
+              circleRadius: 65, circleColor: '#fffad0', circleOpacity: 0.92, circleBlur: 0.86,
+            }} />,
+            <Mapbox.CircleLayer key="halo" id="device-position-halo" style={{ circleRadius: 18, circleColor: '#1d7566', circleOpacity: 0.36, circleStrokeColor: '#ffec9a', circleStrokeWidth: 1.5 }} />,
+            <Mapbox.CircleLayer key="dot" id="device-position-dot" style={{ circleRadius: 5, circleColor: '#16b7bd', circleStrokeColor: '#fff9dc', circleStrokeWidth: 2 }} />,
+            ...avatarLayers(adventure.inventory?.wardrobe ?? wardrobe.state, traveler).map(layer => <Mapbox.SymbolLayer key={layer.slot} id={`device-avatar-${layer.slot}`} style={{
+              iconImage: layer.image, iconSize: 0.235, iconAnchor: 'bottom', iconOffset: [0, 50],
+              // Only the visible face or full pose reserves the avatar rectangle.
+              // Keep names and landmark paintings clear of the player.
+              iconOpacity: layer.visible ? 1 : 0, iconAllowOverlap: true, iconIgnorePlacement: layer.slot !== 'base',
             }} />),
             ]}
           </Mapbox.ShapeSource>
@@ -215,7 +223,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
 
       <SafeAreaView pointerEvents="box-none" style={styles.overlay} edges={['top', 'left', 'right']}>
         <View style={styles.header} pointerEvents="none">
-          <Text style={styles.brand}>DUOQUEST{adventure.practice && ' · 本机练习'}</Text>
+          <Text style={styles.mapBrand}>✦　DUOQUEST{adventure.practice && ' · 本机练习'}</Text>
           <Text style={styles.subtitle}>{locationSubtitle(location, following)}</Text>
         </View>
 
@@ -239,11 +247,12 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
         <View style={styles.regions}>
           {PREVIEW_REGIONS.map(region => <Pressable key={region.id} accessibilityRole="button"
             accessibilityLabel={`浏览${region.label}示例区域`}
-            onPress={() => showPreview(region)} style={styles.region}>
-            <Text style={styles.regionText}>{region.label}</Text>
+            accessibilityState={{ selected: previewRegion === region.label }}
+            onPress={() => showPreview(region)} style={[styles.region, previewRegion === region.label && styles.regionActive]}>
+            <Text style={[styles.regionText, previewRegion === region.label && styles.regionSelected]}>{region.label}</Text>
           </Pressable>)}
         </View>
-        <Text style={styles.mapNote}>{previewRegion ? `${previewRegion} · 示例区域` : '真实地图'} · 地标为风格化装饰</Text>
+        <Text style={styles.mapNote}>{previewRegion ? '示例区域' : '真实地图'} · 幻想地标仅作装饰</Text>
         {selectedPlace && <Pressable accessibilityRole="button" accessibilityLabel={`${selectedPlace.name}，真实地点，关闭地点信息`}
           onPress={() => setSelectedPlace(null)} style={[styles.placeCard, { bottom: insets.bottom + 130 }]}>
           <Text style={styles.statusTitle}>{selectedPlace.name}</Text>
@@ -276,7 +285,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
 
 export function createApp(backend: AdventureBackend) {
   return function App() {
-    return <SafeAreaProvider><MapScreen backend={backend} /></SafeAreaProvider>;
+    return <SafeAreaProvider><TravelerProvider><MapScreen backend={backend} /></TravelerProvider></SafeAreaProvider>;
   };
 }
 
@@ -284,9 +293,11 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#e5ebdf' },
   map: { flex: 1 },
   overlay: { ...StyleSheet.absoluteFillObject, paddingHorizontal: 16 },
-  header: { alignSelf: 'flex-start', backgroundColor: '#fffdf5', borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, marginTop: 12 },
+  header: { alignSelf: 'flex-start', backgroundColor: '#143e3bf5', borderRadius: 18, borderWidth: 1.5, borderColor: '#f2d389',
+    paddingHorizontal: 16, paddingVertical: 10, marginTop: 12, elevation: 4, maxWidth: '82%' },
+  mapBrand: { color: '#ffe09a', fontWeight: '800', fontSize: 14, letterSpacing: 1.5 },
   brand: { color: '#284f43', fontSize: 14, fontWeight: '800', letterSpacing: 2 },
-  subtitle: { color: '#53665a', fontSize: 12, marginTop: 4 },
+  subtitle: { color: '#ffffe9', fontSize: 12, marginTop: 3 },
   card: { backgroundColor: '#fffdf5', borderRadius: 16, padding: 18, marginTop: 12, gap: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   statusTitle: { color: '#203b32', fontSize: 17, fontWeight: '700' },
@@ -305,10 +316,12 @@ const styles = StyleSheet.create({
   locationButton: { marginLeft: 'auto' },
   arrowIdle: { tintColor: '#245443' },
   tracking: { backgroundColor: '#245443', borderColor: '#ffedba' },
-  regions: { flexDirection: 'row', gap: 7, marginTop: 8 },
-  region: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: '#fff9e6f5', borderRadius: 18 },
+  regions: { flexDirection: 'row', alignSelf: 'flex-start', flexWrap: 'wrap', marginTop: 7, padding: 3, backgroundColor: '#fff6defc', borderWidth: 1, borderColor: '#cb9c53', borderRadius: 20 },
+  region: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 18 },
+  regionActive: { backgroundColor: '#25574b' },
+  regionSelected: { color: '#fff4be' },
   regionText: { color: '#31543e', fontSize: 12, fontWeight: '600' },
-  mapNote: { alignSelf: 'flex-start', marginTop: 6, color: '#355541', backgroundColor: '#fff8e2e8', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, fontSize: 11 },
+  mapNote: { alignSelf: 'flex-start', marginTop: 5, color: '#fff7d8', backgroundColor: '#143e3bda', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, fontSize: 11 },
   placeCard: { position: 'absolute', left: 16, right: 16, backgroundColor: '#fff9e8', padding: 16, gap: 7, borderRadius: 16, borderWidth: 1, borderColor: '#d8c697' },
   setup: { flex: 1, justifyContent: 'center', backgroundColor: '#fffdf5', padding: 28, gap: 16 },
   title: { color: '#203b32', fontSize: 28, fontWeight: '700' },

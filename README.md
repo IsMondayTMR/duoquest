@@ -2,11 +2,11 @@
 
 真实 GPS 地图上的平面幻想 RPG 原型，使用 React Native、Expo 和 Mapbox。
 
-当前可运行版本为 **0.4.1**：固定幻想地图、前台定位、真实地点地标，以及六部位分层换装。Android 模拟器已验证；物理真机和 iOS 原生验证仍待完成。
+**0.4.1 开发版** 将真实街区画成日系 2D 幻想世界。打开衣橱，可以从两位约 16 岁的原创动漫旅人中任选一位，搭配六个部位的衣饰。穿齐「森之精灵」后，女生轻抬一腿，伸手迎接金蝶。男生双脚站稳，一手叉腰，一手将蘑菇法杖立在身旁。
 
 完整设计、PRD、48件套装草案、待定项和实现状态见 [docs/PRD.md](docs/PRD.md)。每次完成改动后更新需求源，运行 `node scripts/sync-prd.mjs` 与 `node scripts/sync-prd.mjs --check`，验证后提交并推送 GitHub；持续维护约定见 [AGENTS.md](AGENTS.md)。
 
-<img src="docs/screenshots/map-icon-controls.png" width="320" alt="幻想地图，左下角为衣架和宝箱，右下角为定位箭头">
+<img src="docs/screenshots/atlas-travelers.png" width="560" alt="两位旅人穿齐森之精灵后的专属姿势，美术预览">
 
 ## 本地运行
 
@@ -16,16 +16,17 @@ APK、工具链和缓存不提交到 Git。已有本机安装包时，Windows �
 
 ## 当前开发进度
 
-- 地图固定为幻想风格，保留现实道路、水域、建筑与地名。
+- 地图以草木、海岸、道路、建筑和地标插图表现真实地理，放大后逐步显示街道名称。[原始美术和生成提示](mobile/art/atlas/README.md)
 - 前台 GPS、位置点、相机跟随和拒绝定位后的浏览可用。
-- 森林单套六件、两件混搭样例、完整穿戴静态效果与本机穿戴恢复可用。
+- 在衣橱选择「女生」或「男生」，设备会记住选择。切换旅人保留穿戴和收藏进度。换上旅行帽或咖啡杯等单品，角色会恢复日常站姿。
 - M3 开发代码已接入匿名会话、附近宝箱、领取回执、收藏与云端穿戴。本机自由试穿仍独立保存。点击地图左下角的衣架打开衣橱，点击宝箱进入探索，右下角箭头用于定位和恢复跟随。
-
 - 开箱可预览奖励并立即穿戴。衣橱展示部位、主题、稀有度和首获来源与日期。模拟器练习版可本地收集六件「森之精灵」，不创建云端身份，也不向云端发放装扮。
 
-<img src="docs/screenshots/practice-reward.png" width="272" alt="模拟器练习宝箱的单件奖励和立即穿戴按钮"> <img src="docs/screenshots/practice-restored.png" width="272" alt="重启后练习衣橱保留六件套与获得记录">
+<img src="docs/screenshots/atlas-city.png" width="220" alt="圣何塞"> <img src="docs/screenshots/atlas-park.png" width="220" alt="金门公园"> <img src="docs/screenshots/atlas-lake.png" width="220" alt="太浩湖">
 
-2026年12月13日，TypeScript、79 项移动端测试、11 项本地数据库测试和 Android / iOS JavaScript 打包通过。开发项目已部署[数据库迁移](supabase/README.md)，未登录读取库存返回 401。匿名登录与领取关闭，未发布事件，云端登录与真机收集仍待验证。
+角色测试覆盖每位旅人的 144 种搭配，共 288 种，检查衣饰、图层顺序和专属姿势的触发条件。原生验证范围见[移动端验收记录](mobile/README.md#验收)。
+
+开发项目已部署[数据库迁移](supabase/README.md)，未登录读取库存返回 401。匿名登录与领取关闭，未发布事件，云端登录与真机收集仍待验证。
 
 ## 目录
 
