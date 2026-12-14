@@ -13,10 +13,21 @@
     },
     "android": {
       "package": "com.duoquest.mobile",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES"
+      ],
       "versionCode": 5
     },
     "plugins": [
+      "./plugins/withLocalAlbum.cjs",
       ["@rnmapbox/maps", { "RNMapboxMapsVersion": "11.33.0" }],
+      ["expo-image-picker", {
+        "photosPermission": "仅将你选择的照片和地点保存在本机的 DuoQuest 相册。",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }],
       ["expo-location", {
         "locationWhenInUsePermission": "DuoQuest 仅在使用时定位，用于在地图显示你的位置。搜索或领取宝箱时，会将当前位置发送给冒险服务。",
         "isIosBackgroundLocationEnabled": false,

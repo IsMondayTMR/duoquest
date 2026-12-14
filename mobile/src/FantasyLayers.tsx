@@ -1,5 +1,7 @@
 import React from 'react';
 import Mapbox from '@rnmapbox/maps';
+import { photoPlace } from './photo-model';
+import type { PhotoPlace } from './photo-model';
 type FilterExpression = NonNullable<React.ComponentProps<typeof Mapbox.SymbolLayer>['filter']>;
 type Expression = FilterExpression;
 
@@ -44,9 +46,7 @@ const POI_ICON: Expression = ['match', ['coalesce', ['get','maki_beta'], ['get',
 // priority than interactive landmarks and yields to actual street names.
 const DISTRICT_ICON: Expression = ['match', ['%', ['to-number', ['id'], 0], 11],
   0, 'dq-windmill', [1, 2], 'dq-cherry', [3, 4, 5], 'dq-grove', 6, 'dq-pines', 'dq-village'];
-export type FantasyPlace = { name: string };
-
-export function FantasyLayers({ onPlace }: { onPlace: (place: FantasyPlace) => void }) {
+export function FantasyLayers({ onPlace }: { onPlace: (place: PhotoPlace) => void }) {
   return <>
     <Mapbox.Images images={FANTASY_IMAGES} />
     <Mapbox.BackgroundLayer id="dq-meadow" belowLayerID="cover" style={{
@@ -62,7 +62,10 @@ export function FantasyLayers({ onPlace }: { onPlace: (place: FantasyPlace) => v
     <Mapbox.VectorSource id="streets" existing hitbox={{ width: 36, height: 36 }} onPress={event => {
       const feature = event.features?.find(f => typeof f.properties?.name === 'string' &&
         ['historic', 'landmark', 'park_like', 'lodging', 'food_and_drink', 'arts_and_entertainment'].includes(String(f.properties?.class)));
-      if (feature) onPlace({ name: String(feature.properties?.name_en ?? feature.properties?.name) });
+      if (feature?.geometry?.type === 'Point') {
+        const place = photoPlace(String(feature.properties?.name_en || feature.properties?.name), feature.geometry.coordinates);
+        if (place) onPlace(place);
+      }
     }}>
       <Mapbox.FillLayer id="dq-park-texture" sourceLayerID="landuse" belowLayerID="hill-shadow" filter={isClass('park', 'grass', 'pitch', 'cemetery')} minZoomLevel={9} style={{ fillPattern: 'dq-canopy', fillOpacity: 0.84 }} />
       <Mapbox.FillLayer id="dq-wood-texture" sourceLayerID="landuse" belowLayerID="hill-shadow" filter={isClass('wood')} minZoomLevel={9} style={{ fillPattern: 'dq-forest', fillOpacity: 0.82 }} />

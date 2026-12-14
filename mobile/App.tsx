@@ -7,7 +7,11 @@ import { useForegroundLocation } from './src/useForegroundLocation';
 import type { LocationSnapshot } from './src/location-controller';
 import fantasyStyle from './src/fantasy-style.json';
 import { FantasyLayers } from './src/FantasyLayers';
-import type { FantasyPlace } from './src/FantasyLayers';
+import { photoPlace } from './src/photo-model';
+import type { PhotoPlace } from './src/photo-model';
+import { usePhotoAlbum } from './src/usePhotoAlbum';
+import { PhotoSheet } from './src/PhotoSheet';
+import { AlbumIcon, PhotoMarkers } from './src/PhotoMarkers';
 import { PREVIEW_REGIONS, INITIAL_CAMERA, cameraSnapshot } from './src/map-theme';
 import type { CameraSnapshot } from './src/map-theme';
 import { useWardrobe } from './src/useWardrobe';
@@ -57,7 +61,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const camera = useRef<Mapbox.Camera>(null);
   const [previewRegion, setPreviewRegion] = useState<string | null>('圣何塞');
-  const [selectedPlace, setSelectedPlace] = useState<FantasyPlace | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<PhotoPlace | null>(null);
   const lastCamera = useRef<CameraSnapshot>(INITIAL_CAMERA);
   const loadCamera = useRef<CameraSnapshot>(INITIAL_CAMERA);
   const [following, setFollowing] = useState(true);
@@ -67,6 +71,21 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
   const activeAttempt = useRef(attempt);
   activeAttempt.current = attempt;
   const arrow = locationControl(location, following);
+  const album = usePhotoAlbum(location, place => {
+    followIntent.current = false;
+    centered.current = false;
+    setFollowing(false);
+    setPreviewRegion(null);
+    setSelectedPlace(place);
+    const view: CameraSnapshot = { centerCoordinate: [place.longitude, place.latitude], zoomLevel: 16, heading: 0, pitch: 0 };
+    lastCamera.current = view;
+    loadCamera.current = view;
+    camera.current?.setCamera({ ...view, animationDuration: 600 });
+  });
+  function openPhotos(place: PhotoPlace | null = null) {
+    setSelectedPlace(null);
+    album.open(place);
+  }
   const notice = state.status === 'error' ? { title: '暂时无法加载', body: state.message } :
     state.status === 'loading' ? { title: '正在加载地图', body: '正在连接 Mapbox，请稍候。' } :
     locationDescription(location);
@@ -134,6 +153,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
   }, [attempt, state.status]);
 
   const panels = <>
+    <PhotoSheet {...album.sheet} />
     {explore && <AdventureSheet adventure={adventure} location={location} selectedId={explore.selectedId}
       onLocate={() => location.phase === 'ready' ? location.request() : locate()}
       onClose={() => setExplore(null)}
@@ -150,6 +170,9 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
         <Text style={styles.body}>配置方法见 mobile/README.md。</Text>
         <Pressable accessibilityRole="button" style={styles.button} onPress={() => openAdventure()}>
           <Text style={styles.buttonText}>探索与收藏</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={styles.button} onPress={() => openPhotos()}>
+          <Text style={styles.buttonText}>地点相册</Text>
         </Pressable>
         {panels}
       </SafeAreaView>
@@ -176,6 +199,11 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
         attributionPosition={{ bottom: insets.bottom + 12, right: 12 }}
         onDidFinishLoadingMap={() => dispatch({ type: 'ready', attempt })}
         onMapLoadingError={() => dispatch({ type: 'error', attempt, message: LOAD_ERROR })}
+        onLongPress={event => {
+          if (state.status !== 'ready' || attempt !== activeAttempt.current) return;
+          const target = photoPlace('地图标记', event.geometry.coordinates);
+          if (target) openPhotos(target);
+        }}
       >
         <Mapbox.Camera
           ref={camera}
@@ -219,6 +247,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
         {!!adventure.chests?.length && <ChestMarkers chests={adventure.chests} practice={adventure.practice} onSelect={id => {
           if (attempt === activeAttempt.current) openAdventure(id);
         }} />}
+        {!!album.pins.length && <PhotoMarkers pins={album.pins} onOpen={openPhotos} />}
       </Mapbox.MapView>
 
       <SafeAreaView pointerEvents="box-none" style={styles.overlay} edges={['top', 'left', 'right']}>
@@ -253,11 +282,16 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
           </Pressable>)}
         </View>
         <Text style={styles.mapNote}>{previewRegion ? '示例区域' : '真实地图'} · 幻想地标仅作装饰</Text>
-        {selectedPlace && <Pressable accessibilityRole="button" accessibilityLabel={`${selectedPlace.name}，真实地点，关闭地点信息`}
-          onPress={() => setSelectedPlace(null)} style={[styles.placeCard, { bottom: insets.bottom + 130 }]}>
-          <Text style={styles.statusTitle}>{selectedPlace.name}</Text>
-          <Text style={styles.body}>真实地点 · 幻想风格地标　关闭 ×</Text>
-        </Pressable>}
+        {selectedPlace && <View style={[styles.placeCard, { bottom: insets.bottom + 130 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.statusTitle} numberOfLines={2}>{selectedPlace.name}</Text>
+            <Text style={styles.body}>{selectedPlace.latitude.toFixed(5)}, {selectedPlace.longitude.toFixed(5)}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="打开此地点相册" style={styles.button}
+            onPress={() => openPhotos(selectedPlace)}><Text style={styles.buttonText}>照片</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="关闭地点信息" hitSlop={10}
+            onPress={() => setSelectedPlace(null)}><Text style={styles.statusTitle}> × </Text></Pressable>
+        </View>}
         <View pointerEvents="box-none" style={[styles.controls, { bottom: insets.bottom + 64 }]}>
           <Pressable testID="wardrobe-button" accessibilityRole="button" accessibilityLabel="打开衣橱"
             onPress={() => { setSelectedPlace(null); setWardrobeOpen(true); }}
@@ -267,6 +301,10 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
           <Pressable testID="explore-button" accessibilityRole="button" accessibilityLabel="探索附近宝箱"
             onPress={() => openAdventure()} style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
             <Image accessible={false} style={styles.icon} source={require('./assets/map/chest.png')} />
+          </Pressable>
+          <Pressable testID="album-button" accessibilityRole="button" accessibilityLabel="打开地点相册"
+            onPress={() => openPhotos()} style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
+            <AlbumIcon />
           </Pressable>
           <Pressable testID="location-button" accessibilityRole="button" accessibilityLabel={arrow.label}
             disabled={arrow.busy} accessibilityState={{ disabled: arrow.busy, busy: arrow.busy }}
@@ -322,7 +360,8 @@ const styles = StyleSheet.create({
   regionSelected: { color: '#fff4be' },
   regionText: { color: '#31543e', fontSize: 12, fontWeight: '600' },
   mapNote: { alignSelf: 'flex-start', marginTop: 5, color: '#fff7d8', backgroundColor: '#143e3bda', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, fontSize: 11 },
-  placeCard: { position: 'absolute', left: 16, right: 16, backgroundColor: '#fff9e8', padding: 16, gap: 7, borderRadius: 16, borderWidth: 1, borderColor: '#d8c697' },
+  placeCard: { position: 'absolute', left: 16, right: 16, backgroundColor: '#fff9e8', padding: 16, gap: 7,
+    borderRadius: 16, borderWidth: 1, borderColor: '#d8c697', flexDirection: 'row', alignItems: 'center' },
   setup: { flex: 1, justifyContent: 'center', backgroundColor: '#fffdf5', padding: 28, gap: 16 },
   title: { color: '#203b32', fontSize: 28, fontWeight: '700' },
 });

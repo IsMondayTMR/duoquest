@@ -30,6 +30,7 @@ const shiftHeadings = markdown => markdown.replace(/^(#{1,5}) /gm, '$1# ');
 const body = requirements.snapshot.blocks.map(block => shiftHeadings(block.markdown)).join('\n\n');
 const map = context.established_design.map;
 const atlas = context.implementation_verified.mobile_anime_atlas;
+const album = context.implementation_verified.local_photo_album;
 const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
 const travel = context.travel_frog_proposal;
@@ -40,6 +41,12 @@ const sections = [
   `需求基线 **${requirements.version}** · 汇总更新 **${requirements.updated_on}** · 当前 App **${mobile.version}**。`,
   '本稿区分已确认要求、沿用设计、未确认提案、延期内容和实际实现。历史交付记录保留对应版本；当前地图固定为幻想 RPG 风格。',
   '## 当前可运行交付',
+  '### 本机地点相册',
+  album.summary,
+  '[点选地标](screenshots/album-landmark.png) · [确认照片](screenshots/album-draft.png) · [同一地点的两次到访](screenshots/album-two.png) · [地图照片标记](screenshots/album-pin.png)',
+  album.privacy,
+  album.checks,
+  '### 地图与旅人',
   atlas.summary,
   '[两位旅人](screenshots/atlas-travelers.png) · [地图角色](screenshots/atlas-position.png) · [男生衣橱](screenshots/atlas-boy.png) · [女生衣橱](screenshots/atlas-girl.png) · [城市](screenshots/atlas-city.png) · [公园](screenshots/atlas-park.png) · [湖泊](screenshots/atlas-lake.png)',
   atlas.checks,
@@ -56,7 +63,7 @@ const sections = [
   '下面的历史安装包与三种模式记录保留其当时版本；当前版本已固定幻想风格。',
   body,
   '## 地图视觉与交互设计补充',
-  '以下为沿用的完整视觉与交互方向；搜索、地点记录、探索迷雾和完整人物档案等入口尚未全部实现。',
+  '本机地点相册已接入地图，搜索、独立评分、探索迷雾和完整人物档案等入口仍在规划中。',
   table(['设计项', '要求或工作方案'], [
     ['美术', map.art], ['真实地理', map.geometry], ['界面方向', map.ui],
     ['缩放密度', map.zoom], ['探索状态', map.exploration], ['定位和共享', map.gps],

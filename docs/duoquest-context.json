@@ -131,13 +131,25 @@
       "source": "current_chat",
       "quote": "this version of character looks good. but the male character is mail so the pose should be more male ",
       "decision": "保留已认可的角色外观。男生的森林套装姿势改成双脚分开站稳、单手叉腰，另一手握住立在身旁的蘑菇法杖。"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "add the feature that user can upload photo on the location",
+      "decision": "允许在地图地点添加照片。"
+    },
+    {
+      "date": "2026-12-13",
+      "source": "current_chat",
+      "quote": "Keep photos on the device for now",
+      "decision": "本阶段地点相册仅保存在本机，不接入云端照片存储、登录或共享。"
     }
   ],
   "established_design": {
     "map": {
       "art": "明亮日系 2D 幻想世界，手绘草甸、树冠、水面与浅滩，金色道路、暖色屋顶和聚落插画，搭配可爱的少年和少女旅人。",
       "geometry": "保留真实道路、建筑、水域、地名、坐标；按真实山地、水域、草地、森林等类别自动适配",
-      "ui": "全屏地图。左下角衣架打开衣橱，宝箱进入探索，右下角箭头定位或恢复跟随。定位状态收在顶部，权限与错误单独提示。保留读屏标签。人物档案、图层、记录与搜索继续规划，地点详情用底部面板",
+      "ui": "全屏地图。左下角衣架打开衣橱，宝箱进入探索，相机打开本机地点相册。右下角箭头定位或恢复跟随。定位状态收在顶部，权限与错误单独提示。保留读屏标签。人物档案、图层与搜索继续规划，地点详情用底部面板",
       "zoom": "按缩放层级切换密度、尺寸及显示范围；角色/宝箱保持适当屏幕尺寸，隐藏过大的区域装饰",
       "poi_mapping": {
         "餐厅": "酒馆",
@@ -152,7 +164,7 @@
       "style_control": "唯一幻想RPG风格，带真实地形纹理与幻想POI地标；无地图风格切换选项"
     },
     "location_records": {
-      "status": "功能范围保留，完整流程待开发",
+      "status": "已实现本机地点相册与多次照片记录，独立评分、留言、收藏和双人共享待开发。",
       "features": [
         "GPS地点记录",
         "照片可选",
@@ -788,7 +800,7 @@
       "checks": {
         "state_model_tests": 17,
         "database_smoke_tests": 11,
-        "mobile_total_tests": 86,
+        "mobile_total_tests": 92,
         "typescript": "通过",
         "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证",
         "expo_exports": [
@@ -875,6 +887,23 @@
         "notes": "底图树冠和村舍等仅作插画装饰。真实地物分类、坐标和可领取事件独立。街道和建筑细节按缩放逐渐显示。"
       },
       "preference": "AsyncStorage 单独保存旅人选择，首次默认女生。切换不改变各模式的穿戴、库存、位置或领取资格。"
+    },
+    "local_photo_album": {
+      "as_of": "2026-12-13",
+      "summary": "点击相机可查看本机照片或使用当前位置。点选具名地标后点击“照片”，也可长按地图任意点。选择系统相册中的一张照片，确认地点名称、坐标和记录时间后保存。再次选择同一地点可追加新记录。地图缩略图显示最近一张照片和总数，点击可浏览该处历史、查看大图、回到地图或删除记录。",
+      "privacy": "每次保存都会生成一份应用内 JPEG 副本和缩略图。照片和对应记录只保存在本机，无需登录，不会发送到 Supabase，也不改变领取资格。清除应用数据或卸载后，本机记录可能丢失。删除记录不影响系统相册原图。",
+      "checks": "Android API 36 练习版使用项目插画检查了长按选点、具名地标、模拟定位选点、拒绝定位后手动选点、系统选图、确认预览、取消、同址两张照片合并为一个标记、查看大图、重启恢复和单张删除。TypeScript、92 项移动端测试、11 项本地数据库测试及 Android 与 iOS 的 JavaScript 打包通过。标准 Android 包与练习包均已构建。原生 iOS、物理真机和系统备份还原仍待验证。",
+      "storage": "expo-file-system 应用文档目录 duoquest-photos-v1，每次保存分别存放 visit.json、image.jpg、thumb.jpg。地图按经纬度各四位小数组合分组，记录保留原始选点精度。",
+      "backups": "Android 备份及设备迁移规则排除相册目录，iOS 启动时为该目录设置 isExcludedFromBackup。",
+      "cloud": false,
+      "sources": [
+        "mobile/src/PhotoSheet.tsx",
+        "mobile/src/PhotoMarkers.tsx",
+        "mobile/src/usePhotoAlbum.ts",
+        "mobile/src/photo-model.ts",
+        "mobile/src/photo-storage.ts",
+        "mobile/plugins/withLocalAlbum.cjs"
+      ]
     }
   },
   "planned_technology": {
@@ -886,7 +915,7 @@
     "sprites": "日系 2D 手绘地图图集和 512×640 分层人物，地图、换装和奖励预览共用旅人选择和完整套装姿势。",
     "verification": "文档可行性与现有源码不能替代真机构建和SDK渲染测试",
     "location": "expo-location 前台监听已实现；无后台定位或位置前台服务。",
-    "local_persistence": "expo-file-system 55.0.26，版本化本机穿戴主记录和备份；尚非账号库存或云同步"
+    "local_persistence": "expo-file-system 55.0.26 分开保存试穿记录和地点相册。照片使用系统选图器与 JPEG 转码，仅在本机保存。"
   },
   "superseded_or_deferred": [
     "早期PRD的装备属性、合成及数值不再作为当前V1必做",
@@ -1047,6 +1076,11 @@
       "date": "2026-12-13",
       "change": "手绘幻想地图、男女旅人选择与森林套装专属姿势",
       "impact": "16 张人物运行层、7 张地表纹理与 12 张新地标插图。新增两位旅人的本机切换与两种完整套装姿势，保留原有穿戴 ID、地理数据与领取条件。86 项移动端测试和 11 项本地数据库测试通过。"
+    },
+    {
+      "date": "2026-12-13",
+      "change": "本机地点相册、照片预览和地图标记",
+      "impact": "支持指定地点、长按选点或前台定位，新增本机保存、重复到访、重启恢复与删除。未改动云端和寻宝。92 项移动端测试、11 项本地数据库测试通过。"
     }
   ]
 }

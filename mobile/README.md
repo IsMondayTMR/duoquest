@@ -6,6 +6,16 @@
 
 地图源为 Streets v8 与 Terrain v2 矢量数据，保持纯 2D，矢量山地阴影不启用 3D 地形。分类纹理与装饰只用于视觉表达，不影响领取资格。查看[原始美术、生成提示与打包方法](art/atlas/README.md)和[地图素材说明](assets/map/README.md)。
 
+## 本机地点相册
+
+1. 点左下角相机查看全部照片，也可以点「使用当前位置」。在地图上点选具名地标后点「照片」，或直接长按任意点。手动选点无需定位权限。
+2. 点「从相册选择」，选择一张照片。预览时可修改地点名称，确认坐标与本次记录时间后点「保存到本机」。取消不会新增记录。
+3. 地图上点照片缩略图可查看同一地点的多次记录。点图片看大图，点「查看地图」回到该点。删除记录需确认，仅移除应用内的副本。
+
+系统选图器仅向应用提供选中的图片。地点相册不要求登录，不上传照片与照片记录，不参与宝箱领取。清除应用数据或卸载应用可能丢失本机记录。练习版与标准版各自保存。
+
+系统相册的原图保持不变。应用把选中照片重新编码为 JPEG，长边最多 2048 像素，并生成缩略图。两份图片和地点记录保存在应用文档目录 `duoquest-photos-v1` 下，按记录 ID 分目录。地图按经纬度各四位小数合并同一位置的标记，记录本身保留选点精度。Android 和 iOS 的备份排除项由 [Expo 插件](plugins/withLocalAlbum.cjs)配置。更新依赖后需要重新运行原生 prebuild 和构建。
+
 ## 选择旅人与换装
 
 点击地图左下角的衣架，在衣橱顶部选择“女生”或“男生”。两位旅人采用约 16 岁的日系动漫造型，以圆润的脸型和明亮的眼睛突出可爱的神态。首次使用默认选择女生。应用通过 AsyncStorage 将选择单独保存在本机，切换旅人保留当前搭配、收藏和宝箱进度。
@@ -123,6 +133,8 @@ EAS 构建环境也需要配置 EXPO_PUBLIC_MAPBOX_TOKEN。`ios-simulator` 配�
 EAS 配置固定 Node 22.19.0 和 pnpm 11.25.0，避免默认云构建镜像使用不兼容的包管理器版本。
 
 ## 验收
+
+2026 年 12 月 13 日，Android API 36 练习版用项目插画验证了[点选地标](../docs/screenshots/album-landmark.png)、长按选点、[照片预览](../docs/screenshots/album-draft.png)、取消、保存、查看大图、[同址多次到访](../docs/screenshots/album-two.png)、[地图标记](../docs/screenshots/album-pin.png)、重启恢复及删除后原图保留。TypeScript、92 项移动端测试、11 项本地数据库测试和双平台 JavaScript 打包通过。原生 iOS、真机和系统备份还原待验证。
 
 2026 年 12 月 13 日，TypeScript 检查、86 项移动端测试、11 项本地数据库测试以及 Android 和 iOS 的 JavaScript 打包通过。在 Android API 36 x86_64 练习版上，重启后仍选中[男生和森林六件](../docs/screenshots/atlas-boy.png)。[卸下头饰](../docs/screenshots/atlas-partial.png)恢复日常站姿，穿齐后切换[女生](../docs/screenshots/atlas-girl.png)保留六件。模拟定位时，[地图角色](../docs/screenshots/atlas-position.png)显示所选旅人的专属姿势。本机练习包使用专用于模拟器的 Mapbox 证书配置，正式工程不包含此配置。物理真机和 iOS 原生运行仍待验证。
 

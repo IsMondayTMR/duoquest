@@ -18,11 +18,14 @@ APK、工具链和缓存不提交到 Git。已有本机安装包时，Windows �
 
 - 地图以草木、海岸、道路、建筑和地标插图表现真实地理，放大后逐步显示街道名称。[原始美术和生成提示](mobile/art/atlas/README.md)
 - 前台 GPS、位置点、相机跟随和拒绝定位后的浏览可用。
+- 左下角相机打开本机地点相册。点选地标、长按地图或使用当前位置，选一张照片并确认保存。同一地点的照片共用一个地图标记。无需登录，不上传到云端。
 - 在衣橱选择「女生」或「男生」，设备会记住选择。切换旅人保留穿戴和收藏进度。换上旅行帽或咖啡杯等单品，角色会恢复日常站姿。
 - M3 开发代码已接入匿名会话、附近宝箱、领取回执、收藏与云端穿戴。本机自由试穿仍独立保存。点击地图左下角的衣架打开衣橱，点击宝箱进入探索，右下角箭头用于定位和恢复跟随。
 - 开箱可预览奖励并立即穿戴。衣橱展示部位、主题、稀有度和首获来源与日期。模拟器练习版可本地收集六件「森之精灵」，不创建云端身份，也不向云端发放装扮。
 
-<img src="docs/screenshots/atlas-city.png" width="220" alt="圣何塞"> <img src="docs/screenshots/atlas-park.png" width="220" alt="金门公园"> <img src="docs/screenshots/atlas-lake.png" width="220" alt="太浩湖">
+<img src="docs/screenshots/album-landmark.png" width="200" alt="点选地标"> <img src="docs/screenshots/album-draft.png" width="200" alt="确认照片和地点"> <img src="docs/screenshots/album-pin.png" width="200" alt="同一地点的两张照片">
+
+截图使用项目插画演示，更多地图示例见[圣何塞](docs/screenshots/atlas-city.png)、[金门公园](docs/screenshots/atlas-park.png)与[太浩湖](docs/screenshots/atlas-lake.png)。
 
 角色测试覆盖每位旅人的 144 种搭配，共 288 种，检查衣饰、图层顺序和专属姿势的触发条件。原生验证范围见[移动端验收记录](mobile/README.md#验收)。
 
