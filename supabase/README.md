@@ -5,11 +5,13 @@ The confirmed development project received `migrations/20261213085753_adventure.
 ## Verified development state
 
 - Nine private tables have row-level security enabled. All five public RPCs require the authenticated role. The hosted Data API returned HTTP 401 for an inventory request without a session.
-- Anonymous Auth sign-ins were disabled at verification time. No test user was created. Signed-in Data API access, concurrent requests, device session persistence and real GPS claims still need verification.
+- Anonymous sign-ins were enabled for the development project on December 14, 2026. The standard Android build created one anonymous test user through the explicit start action. After process termination and an emulator restart, the app restored the inventory without signing up again. Hosted counts remained at one anonymous user and one session. The signed-in inventory and nearby event queries both returned empty results. The signed-out inventory request still returned 401.
+- The practice build collected and equipped one item locally. The cloud inventory and receipts remained empty. Hosted writes, concurrent claims, token renewal after expiry, and physical device GPS still need verification.
+- Review signup abuse controls and rate limits before wider distribution. Clearing application data can leave an anonymous account on the server without a way to recover it.
 - The development profile has claims disabled and zero events. Keep it disabled until the event location, safe public access, reward pool and test scope have been reviewed.
 - The security advisor flagged the five authenticated security-definer RPCs. These functions read and write private tables with an empty search path and check the caller through `duoquest_private.require_user()`. Direct client access to private tables is revoked. Review these privileged entry points again before enabling collection. Six private configuration and catalog tables intentionally have no client policies.
 
-The 60 m range, positive accuracy up to 50 m and 30 s fix age are development values. The app rejects marked mock fixes. Client-reported GPS alone cannot prove physical presence. Production event generation, drop probabilities and duplicate compensation remain open.
+The 60 m range, positive accuracy up to 50 m and 30 s fix age are development values. The standard app rejects marked mock fixes. A coordinate injected into the Android emulator passed the search check and returned an empty list. Client-reported GPS alone cannot prove physical presence. Production event generation, drop probabilities and duplicate compensation remain open.
 
 ## Verification
 

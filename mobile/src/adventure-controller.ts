@@ -32,12 +32,23 @@ export function canSearch(fix: PositionFix | null, now: number, practice = false
   return !!fix && (!fix.mocked || practice) && fix.timestamp <= now && now - fix.timestamp <= DEFAULT_CLAIM_RULES.maxFixAgeMs;
 }
 
+// A valid but stale inventory response cannot clear a confirmed reward's sync warning.
+function verifyReward(inventory: AdventureState, reward: ChestClaim | null) {
+  const receipt = reward?.receipt;
+  if (receipt && !inventory.claims.some(r => r.eventId === receipt.eventId &&
+      r.itemId === receipt.itemId && r.obtainedAt === receipt.obtainedAt)) {
+    throw new AdventureApiError('INVALID_RESPONSE');
+  }
+  return inventory;
+}
+
 // Serialize requests so late reads cannot roll back newer equipment or claims.
 // A session change invalidates outstanding responses, even during a write.
 export function createAdventureController(service: AdventureService | null, currentFix: () => PositionFix | null, now = Date.now) {
   let snapshot = empty;
   let generation = 0;
   let user: string | null = null;
+  let signedInId: string | null = null;
   const listeners = new Set<() => void>();
   function update(patch: Partial<Snapshot>) {
     snapshot = { ...snapshot, ...patch };
@@ -46,6 +57,7 @@ export function createAdventureController(service: AdventureService | null, curr
   function reset() {
     generation++;
     user = null;
+    signedInId = null;
     update(empty);
   }
   async function run(operation: Operation, task: (service: AdventureService, current: () => boolean) => Promise<Partial<Snapshot>>) {
@@ -70,10 +82,17 @@ export function createAdventureController(service: AdventureService | null, curr
     return run(start ? 'start' : 'restore', async ({ cachedUser, startUser, api }, current) => {
       const id = await (start ? startUser() : cachedUser());
       if (!current()) return {};
+      // SIGNED_IN can precede the first getSession() or sign-in result.
+      // Only accept that result if it belongs to the latest observed session.
+      if (signedInId && id !== signedInId) {
+        user = null;
+        return empty;
+      }
       if (user !== id) update({ ...empty, pending: snapshot.pending });
       user = id;
       if (!id) return empty;
-      return { inventory: await api.getState(), syncError: null };
+      const reward = snapshot.reward;
+      return { inventory: verifyReward(await api.getState(), reward), syncError: null };
     });
   }
 
@@ -86,6 +105,7 @@ export function createAdventureController(service: AdventureService | null, curr
     reset,
     sessionChanged(id: string | null) {
       if (!id || (user && id !== user)) reset();
+      signedInId = id;
     },
     restore: () => connect(false),
     start: () => connect(true),
@@ -118,14 +138,11 @@ export function createAdventureController(service: AdventureService | null, curr
         update({ reward: null });
         const reward = await api.claimChest(id, fix);
         if (!current()) return {};
+        if (reward.receipt.eventId !== id) throw new AdventureApiError('INVALID_RESPONSE');
         // Keep the confirmed receipt even if the subsequent inventory read fails.
         // A sync retry only re-reads state, never submits the claim again.
         update({ reward });
-        const inventory = await api.getState();
-        if (!inventory.claims.some(r => r.eventId === id && r.itemId === reward.receipt.itemId)) {
-          throw new AdventureApiError('INVALID_RESPONSE');
-        }
-        return { inventory };
+        return { inventory: verifyReward(await api.getState(), reward) };
       });
     },
     equip(action: WardrobeAction) {

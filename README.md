@@ -29,7 +29,7 @@ APK、工具链和缓存不提交到 Git。已有本机安装包时，Windows �
 
 角色测试覆盖每位旅人的 144 种搭配，共 288 种，检查衣饰、图层顺序和专属姿势的触发条件。原生验证范围见[移动端验收记录](mobile/README.md#验收)。
 
-开发项目已部署[数据库迁移](supabase/README.md)，未登录读取库存返回 401。匿名登录与领取关闭，未发布事件，云端登录与真机收集仍待验证。
+开发项目已开启[Supabase 匿名登录](supabase/README.md)。标准版已在 Android 模拟器上验证[重启恢复](docs/screenshots/cloud-restored.png)、[空库存](docs/screenshots/cloud-empty-wardrobe.png)和[附近查询](docs/screenshots/cloud-no-events.png)。未登录读取库存返回 401。云端领取仍关闭，尚未发布事件。要体验开箱和穿戴，可使用独立练习版。
 
 ## 目录
 

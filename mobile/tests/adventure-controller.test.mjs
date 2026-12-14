@@ -67,6 +67,40 @@ test('fractional GPS timestamps become integer milliseconds before eligibility a
   }, now), fix);
 });
 
+test('a matching sign-in during first start or restore still loads the inventory', async () => {
+  for (const operation of ['start', 'restore']) {
+    const h = harness();
+    h.user = 'player';
+    h.state = collected;
+    const pending = h.c[operation]();
+    h.c.sessionChanged('player');
+    await pending;
+    assert.equal(h.c.getSnapshot().inventory, collected);
+    assert.equal(h.c.getSnapshot().pending, null);
+  }
+});
+
+test('a different sign-in before first identity resolution prevents a stale read and permits a fresh restore', async () => {
+  for (const operation of ['start', 'restore']) {
+    const h = harness();
+    h.user = 'player';
+    let reads = 0;
+    h.api.getState = async () => { reads++; return h.state; };
+    h.state = equipped;
+    const pending = h.c[operation]();
+    h.c.sessionChanged('other');
+    await pending;
+    assert.equal(reads, 0);
+    assert.equal(h.c.getSnapshot().inventory, null);
+    assert.equal(h.c.getSnapshot().pending, null);
+    h.user = 'other';
+    h.state = initialAdventureState;
+    await h.c.restore();
+    assert.equal(reads, 1);
+    assert.equal(h.c.getSnapshot().inventory, initialAdventureState);
+  }
+});
+
 test('search and claim take separate live fixes and reject invalid, stale, paused and mocked locations', async () => {
   const h = harness();
   await h.c.start();
@@ -108,6 +142,47 @@ test('confirmed reward survives a failed follow-up read and resync never replays
   assert.equal(h.c.getSnapshot().syncError, null);
   assert.equal(h.c.getSnapshot().inventory, collected);
   assert.equal(h.claims.length, 1);
+});
+
+test('a missing or conflicting receipt keeps the sync warning until the exact claim is restored', async () => {
+  const h = harness();
+  await h.c.start();
+  await h.c.search();
+  const changed = patch => importServerReceipts(initialAdventureState, [{ ...receipt, ...patch }]).state;
+  const original = h.api.getState;
+  h.api.getState = async () => changed({ obtainedAt: now + 1 });
+  await h.c.claim(chest.id);
+  assert.ok(h.c.getSnapshot().syncError);
+  for (const stale of [initialAdventureState, changed({ itemId: 'forest-top' }), changed({ obtainedAt: now - 1 })]) {
+    h.api.getState = async () => stale;
+    h.c.sessionChanged('player');
+    await h.c.restore();
+    assert.ok(h.c.getSnapshot().syncError);
+    assert.equal(h.c.getSnapshot().inventory, initialAdventureState);
+    assert.deepEqual(h.c.getSnapshot().reward.receipt, receipt);
+    await h.c.claim(chest.id);
+  }
+  h.api.getState = original;
+  await h.c.restore();
+  assert.equal(h.c.getSnapshot().syncError, null);
+  assert.equal(h.c.getSnapshot().inventory, collected);
+  assert.equal(h.claims.length, 1);
+});
+
+test('a confirmed reward awaiting sync cannot carry over to another account', async () => {
+  const h = harness();
+  await h.c.start();
+  await h.c.search();
+  h.api.getState = async () => initialAdventureState;
+  await h.c.claim(chest.id);
+  assert.ok(h.c.getSnapshot().syncError);
+  h.c.sessionChanged('other');
+  h.user = 'other';
+  await h.c.restore();
+  const snapshot = h.c.getSnapshot();
+  assert.equal(snapshot.reward, null);
+  assert.equal(snapshot.syncError, null);
+  assert.equal(snapshot.inventory, initialAdventureState);
 });
 
 test('failed claims grant nothing locally and retry reconciles the original server receipt', async () => {

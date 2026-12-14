@@ -33,6 +33,7 @@ const atlas = context.implementation_verified.mobile_anime_atlas;
 const album = context.implementation_verified.local_photo_album;
 const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
+const android = context.implementation_verified.android_auth_smoke;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
 
@@ -41,6 +42,17 @@ const sections = [
   `需求基线 **${requirements.version}** · 汇总更新 **${requirements.updated_on}** · 当前 App **${mobile.version}**。`,
   '本稿区分已确认要求、沿用设计、未确认提案、延期内容和实际实现。历史交付记录保留对应版本；当前地图固定为幻想 RPG 风格。',
   '## 当前可运行交付',
+  '### 标准版登录与练习版收集',
+  foundation.summary,
+  foundation.checks.android_recheck,
+  '[标准版重启恢复](screenshots/cloud-restored.png) · [云端衣橱](screenshots/cloud-empty-wardrobe.png) · [附近事件查询](screenshots/cloud-no-events.png) · [练习版重启恢复](screenshots/practice-one-restored.png)',
+  android.location_limit,
+  `以下本地测试包构建于 ${android.as_of}，版本为 ${android.app_version}（versionCode ${android.version_code}）。安装包不提交 Git。可用文件大小和 SHA-256 区分同版本号的历史构建。`,
+  table(['版本', 'Windows 启动入口', '架构', '文件大小（字节）'], [
+    ['标准版', '`mobile/start-duoquest.cmd`', android.standard.abis.join(' / '), android.standard.bytes.toLocaleString('en-US')],
+    ['独立练习版', '`mobile/start-practice.cmd`', android.practice.abis.join(' / '), android.practice.bytes.toLocaleString('en-US')],
+  ]),
+  list([android.standard, android.practice].map(build => `\`${build.path}\` · SHA-256 \`${build.sha256}\``)),
   '### 本机地点相册',
   album.summary,
   '[点选地标](screenshots/album-landmark.png) · [确认照片](screenshots/album-draft.png) · [同一地点的两次到访](screenshots/album-two.png) · [地图照片标记](screenshots/album-pin.png)',
@@ -123,7 +135,7 @@ const sections = [
   foundation ? list(foundation.remaining_work) : '',
   '### 领取开发配置与正式规则',
   '客户端和开发数据库使用60米距离、报告精度大于0且不超过50米、位置不超过30秒作为领取开发验证值。搜索范围暂定1公里。以上数值尚未确认为正式规则。粗略位置可浏览地图，但不必然满足领取条件。',
-  '当前 App 拒绝用标记为模拟的位置搜索和领取。纯模型仅在显式开发测试开关下允许模拟位置。客户端上报的 GPS 和本地校验不构成服务端防作弊保证。正式事件刷新、范围、概率、保底和重复补偿仍待设计。',
+  '标准版拒绝用带模拟标记的位置搜索和领取。独立练习版允许模拟位置，仅用于本机测试。没有模拟标记也不能证明真人到场。正式事件刷新、范围、概率、保底和重复补偿仍待设计。',
   '## 设计与实现变更记录',
   table(['日期', '变更', '状态或影响'], (context.change_log ?? []).map(entry => [entry.date, entry.change, entry.impact])),
   '## 文档维护与 GitHub 同步',

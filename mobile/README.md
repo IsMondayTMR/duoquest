@@ -33,11 +33,13 @@
 在本机 `.env` 中设置 `EXPO_PUBLIC_SUPABASE_URL` 与 `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`。只使用可公开的客户端密钥。未配置时仍可使用地图和自由试穿。旧 APK 需重新构建，不能用它验证 M3。
 
 1. 点击地图左下角的宝箱图标，再点“开始冒险”创建或恢复匿名身份。启动时只尝试恢复已有会话。清除应用数据或更换设备可能丢失匿名身份。
-2. 授权前台定位后点击“搜索附近宝箱”。仅在搜索与领取时向冒险服务提交实时位置。地图拖动、示例区域和模拟定位不能授予领取资格。
+2. 授权前台定位后点击“搜索附近宝箱”。仅在搜索与领取时向冒险服务提交实时位置。拖动地图和切换示例区域不会改变领取资格。标准版拒绝带模拟标记的定位，但模拟器注入的坐标可能没有该标记。
 3. 从列表或地图选择宝箱。客户端在点击时重新判断距离、精度、时效和活动时间，服务端负责最终结算。已领取的宝箱显示绿色打开图标。若断网可刷新收藏或重试同一宝箱。
 4. 奖励卡显示新装扮叠加在当前搭配上的预览，收藏同步后可点“立即穿戴”。衣橱的“我的收藏”显示主题、稀有度、部位、首获来源和本地日期。地图以服务端返回的穿戴为准，保存失败后先重新同步确认结果。“自由试穿”仍只写本机记录，连接收藏后不再影响地图角色。
 
-在 `mobile/` 运行 `node --env-file=.env scripts/check-adventure.mjs` 检查匿名登录开关和未登录访问限制。另加 `--create-test-user` 会在允许匿名登录的项目创建一个持久的测试账号，仅在获准时使用。当前开发项目未开放匿名登录或领取，详见[服务状态](../supabase/README.md)。
+在 `mobile/` 运行 `node --env-file=.env scripts/check-adventure.mjs` 检查匿名登录开关和未登录访问限制。另加 `--create-test-user` 会在允许匿名登录的项目创建一个持久的测试账号，仅在获准时使用。当前开发项目已开启匿名登录，云端领取仍关闭，详见[服务状态](../supabase/README.md)。
+
+首次登录或恢复期间若身份发生变化，应用会丢弃旧身份的读取结果。收到开箱回执后，刷新收藏会核对事件、装扮和获得时间。若回执缺失或不一致，应用保留同步提示和原库存。点击“重新读取收藏”只会刷新库存，不会再次提交开箱。
 
 ### Android 模拟器本机练习
 
@@ -134,13 +136,15 @@ EAS 配置固定 Node 22.19.0 和 pnpm 11.25.0，避免默认云构建镜像使�
 
 ## 验收
 
+2026 年 12 月 14 日，使用仓库默认配置构建标准版与练习版。Android API 36 模拟器上的标准版加载了圣何塞和金门公园地图，支持旅人切换和长按选点打开地点相册。标准版通过匿名登录、[重启恢复](../docs/screenshots/cloud-restored.png)、[读取空库存](../docs/screenshots/cloud-empty-wardrobe.png)和[附近查询](../docs/screenshots/cloud-no-events.png)。结束进程及重启模拟器后仍只有一个匿名用户、一个会话。练习版领取花叶头环、立即穿戴并[重启恢复](../docs/screenshots/practice-one-restored.png)后，云端库存仍为空。TypeScript、96 项移动端测试、11 项本地数据库测试及双平台 JavaScript 打包通过。云端领取、真实到场、云端穿戴写入和原生 iOS 仍待验证。
+
 2026 年 12 月 13 日，Android API 36 练习版用项目插画验证了[点选地标](../docs/screenshots/album-landmark.png)、长按选点、[照片预览](../docs/screenshots/album-draft.png)、取消、保存、查看大图、[同址多次到访](../docs/screenshots/album-two.png)、[地图标记](../docs/screenshots/album-pin.png)、重启恢复及删除后原图保留。TypeScript、92 项移动端测试、11 项本地数据库测试和双平台 JavaScript 打包通过。原生 iOS、真机和系统备份还原待验证。
 
 2026 年 12 月 13 日，TypeScript 检查、86 项移动端测试、11 项本地数据库测试以及 Android 和 iOS 的 JavaScript 打包通过。在 Android API 36 x86_64 练习版上，重启后仍选中[男生和森林六件](../docs/screenshots/atlas-boy.png)。[卸下头饰](../docs/screenshots/atlas-partial.png)恢复日常站姿，穿齐后切换[女生](../docs/screenshots/atlas-girl.png)保留六件。模拟定位时，[地图角色](../docs/screenshots/atlas-position.png)显示所选旅人的专属姿势。本机练习包使用专用于模拟器的 Mapbox 证书配置，正式工程不包含此配置。物理真机和 iOS 原生运行仍待验证。
 
 运行 `node --test tests/traveler.test.mjs tests/traveler-preference.test.mjs` 检查素材与旅人选择。两位旅人各有 144 种搭配，共 288 种。测试逐一检查图层顺序、基础衣着、当前部件和专属姿势，并单独验证选择的保存与恢复。
 
-同日，标准 Android 包在该模拟器上也已安装，男生选择和套装姿势通过验证。标准包的地图请求在重试后仍返回 `CertPathValidatorException`，模拟器无法验证证书链。在这台电脑上查看完整地图与角色，请使用 `start-practice.cmd`。仓库不包含本机证书。
+12 月 13 日的标准包在当时的模拟器上出现 `CertPathValidatorException`，重试后仍无法验证地图证书链。12 月 14 日使用默认配置复测时未复现。仓库不包含本机证书。
 
 在设备上开启定位，未连接收藏时先在自由试穿中穿齐套装，已连接时则在收藏中穿齐。切换旅人，检查衣橱与地图角色是否同步换姿。卸下一件后应恢复日常站姿。重启应用后应保留所选旅人和原有穿戴。
 
