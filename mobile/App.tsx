@@ -1,5 +1,5 @@
-import React, { useEffect, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Mapbox from '@rnmapbox/maps';
 import { initialMapState, locationControl, mapReducer, publicMapboxToken } from './src/map-state';
@@ -7,8 +7,9 @@ import { useForegroundLocation } from './src/useForegroundLocation';
 import type { LocationSnapshot } from './src/location-controller';
 import fantasyStyle from './src/fantasy-style.json';
 import { FantasyLayers } from './src/FantasyLayers';
-import { photoPlace } from './src/photo-model';
-import type { PhotoPlace } from './src/photo-model';
+import { photoPins, photoPlace, placeKey, type PhotoPlace, type VisitPhoto } from './src/photo-model';
+import { photoOverview } from './src/photo-overview';
+import { PhotoMap, PHOTO_HEADER, PHOTO_TRAY } from './src/PhotoMap';
 import { usePhotoAlbum } from './src/usePhotoAlbum';
 import { PhotoSheet } from './src/PhotoSheet';
 import { AlbumIcon, PhotoMarkers } from './src/PhotoMarkers';
@@ -71,17 +72,37 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
   const activeAttempt = useRef(attempt);
   activeAttempt.current = attempt;
   const arrow = locationControl(location, following);
-  const album = usePhotoAlbum(location, place => {
+  const { width, height } = useWindowDimensions();
+  const [photoView, setPhotoView] = useState<{ id: string; place: string; overview: boolean } | null>(null);
+  function showPhoto(photo: VisitPhoto, overview = false) {
     followIntent.current = false;
     centered.current = false;
     setFollowing(false);
     setPreviewRegion(null);
-    setSelectedPlace(place);
-    const view: CameraSnapshot = { centerCoordinate: [place.longitude, place.latitude], zoomLevel: 16, heading: 0, pitch: 0 };
+    setSelectedPlace(null);
+    setPhotoView({ id: photo.id, place: placeKey(photo.place), overview });
+  }
+  const album = usePhotoAlbum(location, state.status === 'ready' ? showPhoto : undefined);
+  const pins = useMemo(() => photoPins(album.all, photoView?.id), [album.all, photoView?.id]);
+  // If the selected visit is deleted, stay at the same place while it has photos.
+  const selectedIndex = photoView ? Math.max(0, pins.findIndex(pin => placeKey(pin.photo.place) === photoView.place)) : 0;
+  const selectedPhoto = photoView && state.status === 'ready' ? pins[selectedIndex]?.photo : undefined;
+  const canBrowsePhotos = pins.length > 0 && state.status === 'ready';
+  const trayHeight = PHOTO_TRAY + insets.bottom;
+  useEffect(() => {
+    if (!photoView) return;
+    if (!selectedPhoto) { setPhotoView(null); return; }
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { setPhotoView(null); return true; });
+    // Keep the Mapbox logo, attribution and viewpoint above the photo strip.
+    const frame = photoOverview(photoView.overview ? album.all : [selectedPhoto],
+      Math.max(1, width - 110), Math.max(1, height - trayHeight - 2 * (insets.top + PHOTO_HEADER + 48)));
+    if (!frame) return () => back.remove();
+    const view: CameraSnapshot = { ...frame, heading: 0, pitch: 0 };
     lastCamera.current = view;
     loadCamera.current = view;
-    camera.current?.setCamera({ ...view, animationDuration: 600 });
-  });
+    camera.current?.setCamera({ ...view, animationDuration: 550, animationMode: 'easeTo' });
+    return () => back.remove();
+  }, [album.all, photoView, selectedPhoto, width, height, insets.top, trayHeight]);
   function openPhotos(place: PhotoPlace | null = null) {
     setSelectedPlace(null);
     album.open(place);
@@ -181,22 +202,22 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={selectedPhoto ? 'light-content' : 'dark-content'} />
       <Mapbox.MapView
         key={attempt}
-        style={styles.map}
+        style={[styles.map, selectedPhoto && { marginBottom: trayHeight - 20 }]}
         styleJSON={FANTASY_STYLE_JSON}
         zoomEnabled
         scrollEnabled
         rotateEnabled
         pitchEnabled={false}
-        compassEnabled
+        compassEnabled={!selectedPhoto}
         compassPosition={{ top: insets.top + 12, right: 12 }}
         scaleBarEnabled={false}
         logoEnabled
         attributionEnabled
-        logoPosition={{ bottom: insets.bottom + 12, left: 12 }}
-        attributionPosition={{ bottom: insets.bottom + 12, right: 12 }}
+        logoPosition={{ bottom: selectedPhoto ? 28 : insets.bottom + 12, left: 12 }}
+        attributionPosition={{ bottom: selectedPhoto ? 28 : insets.bottom + 12, right: 12 }}
         onDidFinishLoadingMap={() => dispatch({ type: 'ready', attempt })}
         onMapLoadingError={() => dispatch({ type: 'error', attempt, message: LOAD_ERROR })}
         onLongPress={event => {
@@ -220,11 +241,11 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
             setPreviewRegion(null);
           }
         }} />
-        <FantasyLayers onPlace={place => {
-          if (attempt === activeAttempt.current) setSelectedPlace(place);
+        <FantasyLayers photoMap={!!selectedPhoto} onPlace={place => {
+          if (attempt === activeAttempt.current && !selectedPhoto) setSelectedPlace(place);
         }} />
         <Mapbox.Images images={AVATAR_MAP_IMAGES} />
-        {location.fix && (
+        {location.fix && !selectedPhoto && (
           <Mapbox.ShapeSource id="device-position" shape={{
             type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: location.fix.coordinate },
           }}>
@@ -244,12 +265,18 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
             ]}
           </Mapbox.ShapeSource>
         )}
-        {!!adventure.chests?.length && <ChestMarkers chests={adventure.chests} practice={adventure.practice} onSelect={id => {
+        {!selectedPhoto && !!adventure.chests?.length && <ChestMarkers chests={adventure.chests} practice={adventure.practice} onSelect={id => {
           if (attempt === activeAttempt.current) openAdventure(id);
         }} />}
-        {!!album.pins.length && <PhotoMarkers pins={album.pins} onOpen={openPhotos} />}
+        {!!pins.length && <PhotoMarkers pins={pins} selectedId={selectedPhoto?.id} traveler={location.fix?.coordinate} onOpen={photo => {
+          if (photo.id === selectedPhoto?.id) openPhotos(photo.place);
+          else showPhoto(photo);
+        }} />}
       </Mapbox.MapView>
 
+      {selectedPhoto ? <PhotoMap pins={pins} index={selectedIndex} total={album.all.length}
+        onSelect={showPhoto} onAlbum={openPhotos} onOverview={() => showPhoto(selectedPhoto, true)}
+        onExit={() => setPhotoView(null)} /> :
       <SafeAreaView pointerEvents="box-none" style={styles.overlay} edges={['top', 'left', 'right']}>
         <View style={styles.header} pointerEvents="none">
           <Text style={styles.mapBrand}>✦　DUOQUEST{adventure.practice && ' · 本机练习'}</Text>
@@ -302,8 +329,9 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
             onPress={() => openAdventure()} style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
             <Image accessible={false} style={styles.icon} source={require('./assets/map/chest.png')} />
           </Pressable>
-          <Pressable testID="album-button" accessibilityRole="button" accessibilityLabel="打开地点相册"
-            onPress={() => openPhotos()} style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
+          <Pressable testID="album-button" accessibilityRole="button" accessibilityLabel={canBrowsePhotos ? '打开照片地图' : '打开地点相册'}
+            onPress={() => canBrowsePhotos ? showPhoto(pins[0].photo, true) : openPhotos()}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}>
             <AlbumIcon />
           </Pressable>
           <Pressable testID="location-button" accessibilityRole="button" accessibilityLabel={arrow.label}
@@ -315,7 +343,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
                 source={require('./assets/map/location-arrow.png')} />}
           </Pressable>
         </View>
-      </SafeAreaView>
+      </SafeAreaView>}
       {panels}
     </View>
   );

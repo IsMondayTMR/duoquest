@@ -32,15 +32,22 @@ export function placeKey(place: PhotoPlace) {
   return Math.round(place.longitude * 10000) + '/' + Math.round(place.latitude * 10000);
 }
 
-export function photoPins(photos: readonly VisitPhoto[]) {
-  const pins = new Map<string, { photo: VisitPhoto; count: number }>();
+export type PhotoPin = { photo: VisitPhoto; count: number };
+
+// A chosen visit temporarily overrides its place's cover, without reordering
+// the cards or changing which photo is newest in the album.
+export function photoPins(photos: readonly VisitPhoto[], selectedId?: string) {
+  const pins = new Map<string, PhotoPin>();
   for (const photo of photos) {
     const key = placeKey(photo.place);
     const existing = pins.get(key);
     if (!existing) pins.set(key, { photo, count: 1 });
     else {
       existing.count++;
-      if (existing.photo.visitedAt < photo.visitedAt) existing.photo = photo;
+      if (photo.id === selectedId ||
+          (existing.photo.id !== selectedId && existing.photo.visitedAt < photo.visitedAt)) {
+        existing.photo = photo;
+      }
     }
   }
   return [...pins.values()];

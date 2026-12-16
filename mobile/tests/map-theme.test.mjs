@@ -38,6 +38,24 @@ test('overview keeps place names and de-emphasizes roofs and street labels until
   }
 });
 
+test('street detail stays subdued behind photos, travelers and chests', () => {
+  const opacity = (id, zoom) => {
+    const layer = style.layers.find(item => item.id === id);
+    const key = layer.type + '-opacity';
+    const result = expression.createPropertyExpression(layer.paint[key], latest['paint_' + layer.type][key]);
+    assert.equal(result.result, 'success');
+    return result.value.evaluate({ zoom });
+  };
+  assert.equal(opacity('buildings', INITIAL_CAMERA.zoomLevel), 0);
+  assert.equal(style.layers.find(layer => layer.id === 'road-path-line').paint['line-dasharray'], undefined);
+  for (const zoom of [15, 16, 17, 18]) {
+    assert.ok(opacity('buildings', zoom) <= 0.4);
+    assert.ok(opacity('roof-shadow', zoom) <= 0.15);
+    assert.ok(opacity('roof-trim', zoom) <= 0.5);
+    assert.ok(opacity('road-major-casing', zoom) < opacity('road-major-line', zoom));
+  }
+});
+
 test('camera snapshot preserves free-browsing view and handles world-wrap safely', () => {
   const view = cameraSnapshot({ center: [-122.4768, 37.7694], zoom: 14.25, heading: 70 });
   assert.deepEqual(view, { centerCoordinate: [-122.4768, 37.7694], zoomLevel: 14.25, heading: 70, pitch: 0 });

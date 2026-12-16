@@ -33,7 +33,7 @@ const atlas = context.implementation_verified.mobile_anime_atlas;
 const album = context.implementation_verified.local_photo_album;
 const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
-const android = context.implementation_verified.android_auth_smoke;
+const android = context.implementation_verified.mobile_photo_map;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
 
@@ -42,23 +42,28 @@ const sections = [
   `需求基线 **${requirements.version}** · 汇总更新 **${requirements.updated_on}** · 当前 App **${mobile.version}**。`,
   '本稿区分已确认要求、沿用设计、未确认提案、延期内容和实际实现。历史交付记录保留对应版本；当前地图固定为幻想 RPG 风格。',
   '## 当前可运行交付',
+  '### 我的照片地图',
+  map.art,
+  album.summary,
+  '<img src="screenshots/map-explore.png" width="220" alt="探索地图"> <img src="screenshots/photo-overview.png" width="220" alt="三个地点的照片总览"> <img src="screenshots/photo-focus.png" width="220" alt="切换地点后的地图与卡片">',
+  album.privacy,
+  android.checks,
   '### 标准版登录与练习版收集',
   foundation.summary,
   foundation.checks.android_recheck,
   '[标准版重启恢复](screenshots/cloud-restored.png) · [云端衣橱](screenshots/cloud-empty-wardrobe.png) · [附近事件查询](screenshots/cloud-no-events.png) · [练习版重启恢复](screenshots/practice-one-restored.png)',
-  android.location_limit,
+  context.implementation_verified.android_auth_smoke.location_limit,
+  '### 本机测试包',
   `以下本地测试包构建于 ${android.as_of}，版本为 ${android.app_version}（versionCode ${android.version_code}）。安装包不提交 Git。可用文件大小和 SHA-256 区分同版本号的历史构建。`,
   table(['版本', 'Windows 启动入口', '架构', '文件大小（字节）'], [
     ['标准版', '`mobile/start-duoquest.cmd`', android.standard.abis.join(' / '), android.standard.bytes.toLocaleString('en-US')],
     ['独立练习版', '`mobile/start-practice.cmd`', android.practice.abis.join(' / '), android.practice.bytes.toLocaleString('en-US')],
   ]),
   list([android.standard, android.practice].map(build => `\`${build.path}\` · SHA-256 \`${build.sha256}\``)),
-  '### 本机地点相册',
-  album.summary,
+  '### 早期地点相册验收',
   '[点选地标](screenshots/album-landmark.png) · [确认照片](screenshots/album-draft.png) · [同一地点的两次到访](screenshots/album-two.png) · [地图照片标记](screenshots/album-pin.png)',
-  album.privacy,
   album.checks,
-  '### 地图与旅人',
+  '### 早期地图与旅人验收',
   atlas.summary,
   '[两位旅人](screenshots/atlas-travelers.png) · [地图角色](screenshots/atlas-position.png) · [男生衣橱](screenshots/atlas-boy.png) · [女生衣橱](screenshots/atlas-girl.png) · [城市](screenshots/atlas-city.png) · [公园](screenshots/atlas-park.png) · [湖泊](screenshots/atlas-lake.png)',
   atlas.checks,

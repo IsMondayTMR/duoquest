@@ -147,10 +147,10 @@
   ],
   "established_design": {
     "map": {
-      "art": "明亮日系 2D 幻想世界，手绘草甸、树冠、水面与浅滩，金色道路、暖色屋顶和聚落插画，搭配可爱的少年和少女旅人。",
+      "art": "唯一的平面日系幻想地图保留浅色草甸、蓝绿水域和浅金色道路。减淡树冠、步道、屋顶和道路描边，取消按普通建筑散布的插画。探索时优先看清旅人、宝箱与圆形照片，浏览照片时隐藏旅人、宝箱和地标插画，保留道路与地名。",
       "geometry": "保留真实道路、建筑、水域、地名、坐标；按真实山地、水域、草地、森林等类别自动适配",
-      "ui": "全屏地图。左下角衣架打开衣橱，宝箱进入探索，相机打开本机地点相册。右下角箭头定位或恢复跟随。定位状态收在顶部，权限与错误单独提示。保留读屏标签。人物档案、图层与搜索继续规划，地点详情用底部面板",
-      "zoom": "按缩放层级切换密度、尺寸及显示范围；角色/宝箱保持适当屏幕尺寸，隐藏过大的区域装饰",
+      "ui": "全屏地图。左下角衣架打开衣橱，宝箱进入探索，相机打开照片地图。没有照片或地图未就绪时，相机打开本机地点相册。右下角箭头定位或恢复跟随。定位状态收在顶部，权限与错误单独提示。保留读屏标签。人物档案、图层与搜索继续规划，地点详情用底部面板。",
+      "zoom": "远景保留地形与地名，街区视图减少插画、放大后逐渐显示街名和建筑轮廓。角色和宝箱保持适当屏幕尺寸。",
       "poi_mapping": {
         "餐厅": "酒馆",
         "咖啡店": "休息小屋",
@@ -164,7 +164,7 @@
       "style_control": "唯一幻想RPG风格，带真实地形纹理与幻想POI地标；无地图风格切换选项"
     },
     "location_records": {
-      "status": "已实现本机地点相册与多次照片记录，独立评分、留言、收藏和双人共享待开发。",
+      "status": "已实现本机地点相册、同址多次到访与地图照片浏览。独立评分、留言、收藏和双人共享待开发。",
       "features": [
         "GPS地点记录",
         "照片可选",
@@ -801,7 +801,7 @@
       "checks": {
         "state_model_tests": 17,
         "database_smoke_tests": 11,
-        "mobile_total_tests": 96,
+        "mobile_total_tests": 102,
         "typescript": "通过",
         "database_engine": "PGlite 0.6.3，本地模拟Auth；非云端Supabase验证",
         "expo_exports": [
@@ -891,8 +891,8 @@
       "preference": "AsyncStorage 单独保存旅人选择，首次默认女生。切换不改变各模式的穿戴、库存、位置或领取资格。"
     },
     "local_photo_album": {
-      "as_of": "2026-12-13",
-      "summary": "点击相机可查看本机照片或使用当前位置。点选具名地标后点击“照片”，也可长按地图任意点。选择系统相册中的一张照片，确认地点名称、坐标和记录时间后保存。再次选择同一地点可追加新记录。地图缩略图显示最近一张照片和总数，点击可浏览该处历史、查看大图、回到地图或删除记录。",
+      "as_of": "2026-12-16",
+      "summary": "点探索地图上的地标、长按选点或在相册选择当前位置，再从系统相册选图，确认地点名称、坐标和记录时间。保存成功且地图可用时，自动聚焦新照片。地图上每个地点显示一张白边圆形照片，默认展示最近一次到访，多张时标出数量。照片之间不画连线或航向图标。探索时，可能遮挡旅人的标记会暂时隐藏，移开后恢复。点照片或相机可进入「我的照片地图」。点标记或横滑底部卡片切换地点，当前照片放大并显示蓝色外圈。点当前照片或卡片查看该处历史，右上角相机进入全部照片。点「查看地图」可临时显示当次到访的照片，多处地点可用「全部地点」返回总览。",
       "privacy": "每次保存都会生成一份应用内 JPEG 副本和缩略图。照片和对应记录只保存在本机，无需登录，不会发送到 Supabase，也不改变领取资格。清除应用数据或卸载后，本机记录可能丢失。删除记录不影响系统相册原图。",
       "checks": "2026年12月13日，Android API 36 练习版使用项目插画检查了长按选点、具名地标、模拟定位选点、拒绝定位后手动选点、系统选图、确认预览、取消、同址两张照片合并为一个标记、查看大图、重启恢复和单张删除。TypeScript、92 项移动端测试、11 项本地数据库测试及 Android 与 iOS 的 JavaScript 打包通过。标准 Android 包与练习包均已构建。原生 iOS、物理真机和系统备份还原仍待验证。",
       "storage": "expo-file-system 应用文档目录 duoquest-photos-v1，每次保存分别存放 visit.json、image.jpg、thumb.jpg。地图按经纬度各四位小数组合分组，记录保留原始选点精度。",
@@ -904,7 +904,9 @@
         "mobile/src/usePhotoAlbum.ts",
         "mobile/src/photo-model.ts",
         "mobile/src/photo-storage.ts",
-        "mobile/plugins/withLocalAlbum.cjs"
+        "mobile/plugins/withLocalAlbum.cjs",
+        "mobile/src/PhotoMap.tsx",
+        "mobile/src/photo-overview.ts"
       ]
     },
     "android_auth_smoke": {
@@ -935,6 +937,35 @@
         "docs/screenshots/cloud-empty-wardrobe.png",
         "docs/screenshots/cloud-no-events.png",
         "docs/screenshots/practice-one-restored.png"
+      ]
+    },
+    "mobile_photo_map": {
+      "as_of": "2026-12-16",
+      "device": "Android API 36 x86_64 emulator",
+      "app_version": "0.4.1",
+      "version_code": 5,
+      "standard": {
+        "path": "mobile/dist/DuoQuest-fantasy-test.apk",
+        "abis": [
+          "arm64-v8a",
+          "x86_64"
+        ],
+        "bytes": 104417412,
+        "sha256": "0864DC20A50FE99BF7F55AE63E13217F3D7CEF346A5C937CEC73B4EB6E983703"
+      },
+      "practice": {
+        "path": "mobile/dist/DuoQuest-emulator.apk",
+        "abis": [
+          "x86_64"
+        ],
+        "bytes": 62822154,
+        "sha256": "9665D6D54D6DF842A6EAA91D2E8C3922683192823A4DBFA4659950448957C28B"
+      },
+      "checks": "2026年12月16日，Android API 36 模拟器标准版验证了城市和公园底图、点选真实地标及空相册入口。练习版用项目插画和模拟位置验证了三个地点、四张照片，覆盖保存后聚焦、重启恢复、同址计数、点击照片、横滑卡片、历史照片回看、全部地点、返回探索及旅人避让。TypeScript 和 102 项移动端测试通过，两个 Android 测试包及 iOS JavaScript 包构建成功。尚未在物理真机或原生 iOS 上验证。",
+      "evidence": [
+        "docs/screenshots/map-explore.png",
+        "docs/screenshots/photo-overview.png",
+        "docs/screenshots/photo-focus.png"
       ]
     }
   },
@@ -978,7 +1009,7 @@
       "iOS 原生构建与设备验证"
     ]
   },
-  "last_development_update": "2026-12-14",
+  "last_development_update": "2026-12-16",
   "development_user_choices": [
     {
       "date": "2026-12-04",
@@ -1004,6 +1035,11 @@
       "date": "2026-12-14",
       "source": "current_chat",
       "choice": "用户明确同意在开发项目开启匿名注册，并用模拟器验证登录与重启恢复。本次不开放宝箱领取。"
+    },
+    {
+      "date": "2026-12-16",
+      "source": "current_chat",
+      "choice": "用户要求照片直接出现在地图上，参照圆形照片和地点卡片的示例。明确取消照片之间的连线，简化背景，让当前需要关注的内容更清楚。"
     }
   ],
   "previous_development_priority": {
@@ -1123,6 +1159,11 @@
       "date": "2026-12-14",
       "change": "标准版匿名登录、会话恢复与领取回执校验",
       "impact": "完成开发库登录和两项只读接口联调。修复旧身份覆盖与同步提示过早消失。96 项移动端测试、11 项本地数据库测试通过。模拟器验证了两版收藏隔离，云端领取保持关闭。"
+    },
+    {
+      "date": "2026-12-16",
+      "change": "地图直接显示照片，简化幻想底图",
+      "impact": "探索地图用圆形照片合并同址记录并避让旅人。照片地图可横滑卡片、切换地点和回看历史照片。取消照片间连线与航向图标，降低纹理、屋顶和步道对比度，减少装饰插图。相册仍仅在本机保存。两版 Android 模拟器验证通过，云端领取状态不变。"
     }
   ]
 }

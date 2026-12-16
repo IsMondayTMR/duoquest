@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
-import { photoPins, photoPlace, placeKey } from './photo-model';
+import { photoPlace, placeKey } from './photo-model';
 import type { PhotoPlace, VisitPhoto } from './photo-model';
 import { deletePhoto, pickPhoto, readAlbum, releaseDraft, savePhoto } from './photo-storage';
 import type { PhotoDraft } from './photo-storage';
 import type { useForegroundLocation } from './useForegroundLocation';
 
-export function usePhotoAlbum(location: ReturnType<typeof useForegroundLocation>, showOnMap: (place: PhotoPlace) => void) {
+export function usePhotoAlbum(location: ReturnType<typeof useForegroundLocation>, showOnMap?: (photo: VisitPhoto) => void) {
   const [all, setAll] = useState<VisitPhoto[]>([]);
   const [visible, setVisible] = useState(false);
   const [place, setPlace] = useState<PhotoPlace | null>(null);
@@ -29,7 +29,6 @@ export function usePhotoAlbum(location: ReturnType<typeof useForegroundLocation>
     return () => { active = false; };
   }, []);
 
-  const pins = useMemo(() => photoPins(all), [all]);
   const photos = useMemo(() => place ? all.filter(p => placeKey(p.place) === placeKey(place)) : all, [all, place]);
 
   function open(target: PhotoPlace | null = null) {
@@ -96,6 +95,12 @@ export function usePhotoAlbum(location: ReturnType<typeof useForegroundLocation>
       setAll(previous => [photo, ...previous]);
       setPlace(photo.place);
       discard();
+      // close() is guarded during writes. Reveal the committed visit only
+      // after its files are ready, leaving failed drafts in the sheet.
+      if (showOnMap) {
+        setVisible(false);
+        showOnMap(photo);
+      }
     }, '保存失败。请检查本机存储空间后重试，或重新选择照片。');
   }
   function onRemove(photo: VisitPhoto) {
@@ -109,12 +114,12 @@ export function usePhotoAlbum(location: ReturnType<typeof useForegroundLocation>
   }
 
   return {
-    open, pins,
+    open, all,
     sheet: {
       visible, place, photos, busy: busy || locating, error: error ?? warning,
       draftUri: draft?.uri ?? null, draftTime: draft?.visitedAt ?? 0, onDiscard: discard,
       onClose: close, onPick, onLocate, onSave, onRemove,
-      onPlace(target: PhotoPlace) { close(); showOnMap(target); },
+      onPlace: showOnMap ? (photo: VisitPhoto) => { close(); showOnMap(photo); } : undefined,
     },
   };
 }

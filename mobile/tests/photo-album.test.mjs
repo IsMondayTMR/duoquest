@@ -51,6 +51,23 @@ test('repeat visits share a pin with the newest photo and still have individual 
   assert.deepEqual(photoPins([]), []);
 });
 
+test('viewing a past visit shows that exact picture without splitting its location or reordering cards', () => {
+  const recent = { ...record, id: 'recent', visitedAt: 20, thumbnail: 'recent.jpg' };
+  const older = { ...recent, id: 'old', place: photoPlace('野餐', [-122.476803, 37.7694]), visitedAt: 1, thumbnail: 'old.jpg' };
+  const other = { ...recent, id: 'lake', place: photoPlace('湖边', [-120, 39]), visitedAt: 10 };
+  const all = Object.freeze([recent, other, older]);
+  assert.deepEqual(photoPins(all, older.id), [{ photo: older, count: 2 }, { photo: other, count: 1 }]);
+  assert.equal(photoPins([older, recent], older.id)[0].photo, older);
+  assert.equal(photoPins(all)[0].photo, recent);
+  assert.equal(photoPins(all, other.id)[0].photo, recent);
+});
+
+test('removing a focused visit restores the remaining cover or removes the final pin', () => {
+  const other = { ...record, id: 'other', visitedAt: record.visitedAt + 500 };
+  assert.deepEqual(photoPins([record], other.id), [{ photo: record, count: 1 }]);
+  assert.deepEqual(photoPins([], record.id), []);
+});
+
 test('gallery-only configuration blocks camera, microphone and broad media permissions', () => {
   const { expo } = JSON.parse(readFileSync(new URL('../app.json', import.meta.url)));
   const [, options] = expo.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-image-picker');

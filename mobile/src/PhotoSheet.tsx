@@ -12,7 +12,7 @@ type Props = {
   busy: boolean; error: string | null;
   onPick: () => void; draftUri: string | null; draftTime: number; onDiscard: () => void;
   onSave: (name: string) => void; onRemove: (photo: VisitPhoto) => void;
-  onPlace: (place: PhotoPlace) => void; onLocate: () => void;
+  onPlace?: (photo: VisitPhoto) => void; onLocate: () => void;
 };
 
 const storageNote = '照片仅存于本机的 DuoQuest 内，卸载后可能丢失。';
@@ -98,7 +98,7 @@ function PhotoHistory({ place, photos, busy, onLocate, onPick, onPlace, onRemove
         <Text style={styles.detail}>{visitTime(item.visitedAt)}</Text>
       </Pressable>
       <View style={styles.actions}>
-        <Button label="查看地图" disabled={busy} onPress={() => onPlace(item.place)} />
+        {onPlace && <Button label="查看地图" disabled={busy} onPress={() => onPlace(item)} />}
         <Button kind="remove" label="删除照片" disabled={busy} onPress={() => onRemove(item)} />
       </View>
     </View>} />;

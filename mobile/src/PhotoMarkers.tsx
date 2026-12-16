@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Mapbox from '@rnmapbox/maps';
-import type { PhotoPlace, VisitPhoto } from './photo-model';
+import type { PhotoPin, VisitPhoto } from './photo-model';
 
 export function AlbumIcon() {
   return <View style={styles.camera}>
@@ -11,26 +11,46 @@ export function AlbumIcon() {
   </View>;
 }
 
-export function PhotoMarkers({ pins, onOpen }: {
-  pins: readonly { photo: VisitPhoto; count: number }[];
-  onOpen: (place: PhotoPlace) => void;
+export function VisitImage({ photo }: { photo: VisitPhoto }) {
+  const [failed, setFailed] = useState<string>();
+  const uri = failed === photo.thumbnail ? photo.uri : photo.thumbnail;
+  return <Image style={StyleSheet.absoluteFill} source={{ uri }} accessible={false} resizeMode="cover"
+    onError={() => setFailed(photo.thumbnail)} />;
+}
+
+export function PhotoMarkers({ pins, selectedId, traveler, onOpen }: {
+  pins: readonly PhotoPin[];
+  selectedId?: string;
+  traveler?: number[];
+  onOpen: (photo: VisitPhoto) => void;
 }) {
-  return <>{pins.map(({ photo, count }) => (
-    <Mapbox.MarkerView key={photo.id} coordinate={[photo.place.longitude, photo.place.latitude]}
-      anchor={{ x: 0.5, y: 0 }} allowOverlap={false}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`查看${photo.place.name}的照片，共${count}张`}
-        onPress={() => onOpen(photo.place)} style={styles.pin}>
-        <View style={styles.tip} />
-        <View style={styles.frame}>
-          <Image source={{ uri: photo.thumbnail }} style={styles.photo} resizeMode="cover" />
+  // MarkerView collisions are independent of the avatar's SymbolLayers.
+  // Reserve its silhouette above the GPS point while exploring, leaving the
+  // space below the feet available for a photo taken at the current location.
+  const avatarSpace = !selectedId && traveler && (
+    <Mapbox.MarkerView coordinate={traveler} priority={1} anchor={{ x: 0.5, y: 1 }}
+      pointerEvents="none" allowOverlapWithPuck>
+      <View style={styles.avatarSpace} accessible={false} />
+    </Mapbox.MarkerView>
+  );
+  return <>{avatarSpace}{pins.map(({ photo, count }) => {
+    const active = photo.id === selectedId;
+    return <Mapbox.MarkerView key={photo.id} coordinate={[photo.place.longitude, photo.place.latitude]}
+      anchor={{ x: 0.5, y: selectedId ? 0.5 : 0 }} allowOverlapWithPuck allowOverlap={!!selectedId} isSelected={active}>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
+        accessibilityLabel={`查看${photo.place.name}的照片，共${count}张`}
+        onPress={() => onOpen(photo)} style={[styles.pin, active && styles.active]}>
+        <View style={[styles.frame, active && styles.highlight]}>
+          <VisitImage photo={photo} />
         </View>
         {count > 1 && <Text style={styles.count}>{count > 99 ? '99+' : count}</Text>}
       </Pressable>
-    </Mapbox.MarkerView>
-  ))}</>;
+    </Mapbox.MarkerView>;
+  })}</>;
 }
 
 const styles = StyleSheet.create({
+  avatarSpace: { width: 66, height: 133 },
   camera: { width: 30, height: 22, marginTop: 3, borderRadius: 6, borderColor: '#4e351f',
     backgroundColor: '#bf7440', borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   shutter: { width: 14, height: 6, position: 'absolute', top: -6, left: 3, borderRadius: 2,
@@ -38,10 +58,11 @@ const styles = StyleSheet.create({
   lens: { width: 15, height: 15, borderRadius: 8, backgroundColor: '#235851', borderColor: '#ffde8a', borderWidth: 2 },
   glint: { backgroundColor: '#eafff2', width: 4, height: 4, margin: 1.5, borderRadius: 3 },
   flash: { backgroundColor: '#ffeb94', width: 4, height: 3, position: 'absolute', right: 1, top: 2, borderRadius: 1 },
-  pin: { alignItems: 'center', paddingHorizontal: 5, paddingTop: 7, paddingBottom: 4 },
-  tip: { width: 13, height: 13, position: 'absolute', top: 4, transform: [{ rotate: '45deg' }], backgroundColor: '#224a40' },
-  frame: { backgroundColor: '#fff4d2', borderRadius: 8, padding: 3, borderWidth: 2, borderColor: '#224a40' },
-  photo: { width: 40, height: 34, borderRadius: 4 },
+  pin: { width: 54, height: 54, borderRadius: 27, padding: 2, backgroundColor: '#16423888',
+    shadowColor: '#122d29', shadowOpacity: 0.36, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  active: { width: 84, height: 84, padding: 6, borderRadius: 42, backgroundColor: '#148daac9' },
+  frame: { flex: 1, overflow: 'hidden', backgroundColor: '#e0eae0', borderRadius: 26, borderWidth: 2, borderColor: '#fff' },
+  highlight: { borderRadius: 38, borderWidth: 3 },
   count: { position: 'absolute', bottom: 1, right: 0, backgroundColor: '#1a493f', color: '#fff1be',
     fontSize: 11, fontWeight: '800', textAlign: 'center', minWidth: 19, padding: 2,
     borderRadius: 10, borderWidth: 1, borderColor: '#ffe9a3', overflow: 'hidden' },
