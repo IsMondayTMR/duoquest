@@ -41,14 +41,16 @@ export const initialLocationState: LocationSnapshot = { phase: 'idle', fix: null
 
 export function positionFix(sample: PositionSample, now: number): PositionFix | null {
   const { longitude, latitude, accuracy } = sample.coords;
+  // iOS may report fractional milliseconds. Compare on the same clock scale
+  // as the eligibility gate before accepting a sample into the live watch.
+  const timestamp = Math.trunc(sample.timestamp);
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
       !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-      !Number.isFinite(sample.timestamp) || now - sample.timestamp > 60_000 || sample.timestamp > now + 10_000) return null;
+      !Number.isFinite(sample.timestamp) || now - timestamp > 60_000 || timestamp > now) return null;
   return {
     coordinate: [longitude, latitude],
     accuracy: accuracy !== null && Number.isFinite(accuracy) && accuracy >= 0 ? accuracy : null,
-    // iOS can report fractional milliseconds. RPCs and the eligibility gate use integer milliseconds.
-    timestamp: Math.trunc(sample.timestamp),
+    timestamp,
     mocked: sample.mocked === true,
   };
 }
@@ -109,10 +111,13 @@ export function createLocationController(api: LocationAPI, onChange: (state: Loc
       if (!enabled) { emit('disabled', null, permission.canAskAgain); return; }
       emit('locating', null, permission.canAskAgain);
       fixTimer = clock.timeout(() => { if (current(run) && !state.fix) emit('timeout'); }, 25_000);
+      // A new native subscription may replay the provider's last known position.
+      // Only advance the live position with samples captured during this watch.
+      const watchStartedAt = clock.now();
       const pendingSubscription = await api.watch(sample => {
         if (!current(run)) return;
         const fix = positionFix(sample, clock.now());
-        if (!fix) return;
+        if (!fix || fix.timestamp < watchStartedAt || (state.fix && fix.timestamp <= state.fix.timestamp)) return;
         clearFixTimer();
         emit('ready', fix);
       }, () => {

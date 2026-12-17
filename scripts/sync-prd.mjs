@@ -33,7 +33,7 @@ const atlas = context.implementation_verified.mobile_anime_atlas;
 const album = context.implementation_verified.local_photo_album;
 const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
-const android = context.implementation_verified.mobile_photo_map;
+const android = context.implementation_verified.foreground_recheck;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
 
@@ -42,12 +42,17 @@ const sections = [
   `需求基线 **${requirements.version}** · 汇总更新 **${requirements.updated_on}** · 当前 App **${mobile.version}**。`,
   '本稿区分已确认要求、沿用设计、未确认提案、延期内容和实际实现。历史交付记录保留对应版本；当前地图固定为幻想 RPG 风格。',
   '## 当前可运行交付',
+  '### 前台定位与宝箱验证',
+  android.checks,
+  android.local_rehearsal,
+  android.hosted_review,
+  '[开发库只读检查](../supabase/checks/adventure-access.sql) · [检查范围与复测方法](../supabase/README.md)',
   '### 我的照片地图',
   map.art,
   album.summary,
   '<img src="screenshots/map-explore.png" width="220" alt="探索地图"> <img src="screenshots/photo-overview.png" width="220" alt="三个地点的照片总览"> <img src="screenshots/photo-focus.png" width="220" alt="切换地点后的地图与卡片">',
   album.privacy,
-  android.checks,
+  context.implementation_verified.mobile_photo_map.checks,
   '### 标准版登录与练习版收集',
   foundation.summary,
   foundation.checks.android_recheck,

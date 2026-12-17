@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLocationController } from '../src/location-controller.ts';
+import { getPublicClaimEligibility } from '../src/adventure-state.ts';
 
 const granted = { granted: true, canAskAgain: true };
 const undecided = { granted: false, canAskAgain: true };
@@ -151,6 +152,68 @@ test('background removes an active watch, ignores its callbacks, and resumes wit
   h.controller.dispose();
   assert.equal(h.watches[1].removed, 1);
   assert.equal(h.clock.tasks.size, 0);
+});
+
+test('resuming ignores a recent cached fix delivered by the new foreground watch', async () => {
+  const h = harness();
+  h.controller.setActive(true);
+  h.controller.request();
+  await settle();
+  const cached = h.sample();
+  h.watches[0].onPosition(cached);
+  h.controller.setActive(false);
+  await h.clock.advance(12_000);
+  h.controller.setActive(true);
+  await settle();
+  h.watches[1].onPosition(cached);
+  assert.equal(h.controller.getSnapshot().phase, 'locating');
+  assert.equal(h.controller.getSnapshot().fix, null);
+  await h.clock.advance(25_000);
+  assert.equal(h.controller.getSnapshot().phase, 'timeout');
+  h.watches[1].onPosition(h.sample());
+  assert.equal(h.controller.getSnapshot().phase, 'ready');
+  h.controller.dispose();
+});
+
+test('older or duplicate callbacks cannot move the player back into claim range', async () => {
+  const h = harness();
+  h.controller.setActive(true);
+  h.controller.request();
+  await settle();
+  const near = h.sample();
+  const chest = {
+    id: '12345678-1234-4321-8567-123456789abc', biome: 'forest',
+    coordinate: [near.coords.longitude, near.coords.latitude],
+    startsAt: near.timestamp - 1, expiresAt: near.timestamp + 60_000,
+  };
+  const gate = () => getPublicClaimEligibility(chest, h.controller.getSnapshot().fix, h.clock.now());
+  const send = h.watches[0].onPosition;
+  send(near);
+  assert.equal(gate().eligible, true);
+  await h.clock.advance(12_000);
+  send(h.sample({ coords: { ...near.coords, longitude: near.coords.longitude + 0.002 } }));
+  assert.equal(gate().reason, 'too-far');
+  const away = h.controller.getSnapshot();
+  send(near);
+  send(h.sample());
+  assert.equal(h.controller.getSnapshot(), away);
+  assert.equal(gate().reason, 'too-far');
+  await h.clock.advance(1);
+  send(h.sample());
+  assert.equal(gate().eligible, true);
+  h.controller.dispose();
+});
+
+test('a future sample cannot block the first current fix with fractional milliseconds', async () => {
+  const h = harness();
+  h.controller.setActive(true);
+  h.controller.request();
+  await settle();
+  h.watches[0].onPosition(h.sample({ timestamp: h.clock.now() + 1_000 }));
+  assert.equal(h.controller.getSnapshot().fix, null);
+  h.watches[0].onPosition(h.sample({ timestamp: h.clock.now() + 0.7 }));
+  assert.equal(h.controller.getSnapshot().fix.timestamp, h.clock.now());
+  h.controller.dispose();
 });
 
 test('a watch subscription that resolves after backgrounding is immediately removed', async () => {
