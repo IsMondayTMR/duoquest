@@ -38,7 +38,7 @@ test('overview keeps place names and de-emphasizes roofs and street labels until
   }
 });
 
-test('street detail stays subdued behind photos, travelers and chests', () => {
+test('warm roofs appear at street zoom while outlines stay subdued behind pins', () => {
   const opacity = (id, zoom) => {
     const layer = style.layers.find(item => item.id === id);
     const key = layer.type + '-opacity';
@@ -47,6 +47,8 @@ test('street detail stays subdued behind photos, travelers and chests', () => {
     return result.value.evaluate({ zoom });
   };
   assert.equal(opacity('buildings', INITIAL_CAMERA.zoomLevel), 0);
+  assert.ok(opacity('buildings', 15) >= 0.18);
+  assert.ok(opacity('buildings', 16) >= 0.3);
   assert.equal(style.layers.find(layer => layer.id === 'road-path-line').paint['line-dasharray'], undefined);
   for (const zoom of [15, 16, 17, 18]) {
     assert.ok(opacity('buildings', zoom) <= 0.4);
