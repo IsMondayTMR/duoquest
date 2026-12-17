@@ -33,6 +33,7 @@ const atlas = context.implementation_verified.mobile_anime_atlas;
 const album = context.implementation_verified.local_photo_album;
 const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
+const pilot = context.implementation_verified.local_pilot_access;
 const android = context.implementation_verified.foreground_recheck;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
@@ -138,11 +139,19 @@ const sections = [
     ['纯状态模型', `${foundation.checks.state_model_tests}项测试通过；位置、幂等领取、库存、穿戴和严格存档验证`],
     ['移动端检查', `TypeScript ${foundation.checks.typescript}，共 ${foundation.checks.mobile_total_tests} 项测试通过，包含上述纯状态模型测试`],
     ['本地数据库检查', `${foundation.checks.database_smoke_tests}项 PGlite 检查通过；采用本地模拟 Auth`],
+    ['本机 PostgreSQL 并发检查', `${pilot.concurrent_tests} 项通过，版本 ${pilot.postgres_version}，模拟身份，使用独立数据库连接`],
     ['当前 App', foundation.app_integration],
     ['独立练习版', foundation.practice_integration],
     ['云端', foundation.cloud_integration],
   ]) : '',
   foundation ? list(foundation.remaining_work) : '',
+  '### 小范围宝箱测试的本地验证',
+  pilot.scope,
+  pilot.access,
+  pilot.validation,
+  pilot.concurrency,
+  pilot.limits,
+  `[本地迁移](../${pilot.migration}) · [配置只读检查](../supabase/checks/pilot-events.sql) · [并发测试](../supabase/tests/concurrent.postgres.mjs) · [复测说明](../supabase/README.md#local-multi-session-checks)`,
   '### 领取开发配置与正式规则',
   '客户端和开发数据库使用60米距离、报告精度大于0且不超过50米、位置不超过30秒作为领取开发验证值。搜索范围暂定1公里。以上数值尚未确认为正式规则。粗略位置可浏览地图，但不必然满足领取条件。',
   '标准版拒绝用带模拟标记的位置搜索和领取。独立练习版允许模拟位置，仅用于本机测试。没有模拟标记也不能证明真人到场。正式事件刷新、范围、概率、保底和重复补偿仍待设计。',

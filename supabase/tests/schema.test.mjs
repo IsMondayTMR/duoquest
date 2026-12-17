@@ -5,10 +5,16 @@ import { PGlite } from '@electric-sql/pglite';
 import { createAdventureApi } from '../../mobile/src/adventure-api.ts';
 import { createAdventureController } from '../../mobile/src/adventure-controller.ts';
 import { initialAdventureState } from '../../mobile/src/adventure-state.ts';
-import { getActiveSetEffect } from '../../mobile/src/wardrobe-state.ts';
+import { getActiveSetEffect, WARDROBE_ITEMS } from '../../mobile/src/wardrobe-state.ts';
 
 let db;
 const userId = '11111111-1111-4111-8111-111111111111';
+const reviewSql = fs.readFileSync(new URL('../checks/pilot-events.sql', import.meta.url), 'utf8');
+const emptyReview = {
+  profile: 'development', claims_enabled: false, active_events: 0, profile_mismatch: 0,
+  blank_labels: 0, unsupported_metadata: 0, outside_region: 0, disabled_region: 0, disabled_pool: 0,
+  no_active_rewards: 0, invalid_window: 0, expired: 0, scheduled: 0, current_events: 0,
+};
 
 before(async () => {
   db = new PGlite();
@@ -22,7 +28,14 @@ before(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     insert into auth.users values ('${userId}');
   `);
-  await db.exec(fs.readFileSync(new URL('../migrations/20261213085753_adventure.sql', import.meta.url), 'utf8'));
+  const migrations = new URL('../migrations/', import.meta.url);
+  for (const name of fs.readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
+    await db.exec(fs.readFileSync(new URL(name, migrations), 'utf8'));
+    if (name === '20261213085753_adventure.sql') {
+      // The owner review must also work before the access migration is installed.
+      assert.deepEqual((await db.query(reviewSql)).rows, [emptyReview]);
+    }
+  }
 });
 after(async () => { await db?.close(); });
 
@@ -37,12 +50,24 @@ test('schema installs with claims disabled and no published events', async () =>
   assert.equal(config.rows[0].claims_enabled, false);
   const events = await db.query('select count(*)::integer as n from duoquest_private.chest_events');
   assert.equal(events.rows[0].n, 0);
+  assert.deepEqual((await db.query('select * from duoquest_private.pilot_access')).rows, []);
+  assert.deepEqual((await db.query(reviewSql)).rows, [emptyReview]);
+});
+
+test('every active seeded cosmetic has a matching mobile item and equipment slot', async () => {
+  const slots = new Map(WARDROBE_ITEMS.map(item => [item.id, item.slot]));
+  const { rows } = await db.query('select id, slot from duoquest_private.cosmetics where active');
+  assert.ok(rows.length > 0);
+  for (const { id, slot } of rows) {
+    assert.ok(slots.has(id), `Mobile cannot decode receipts for ${id}`);
+    assert.equal(slots.get(id), slot, `Equipment slot mismatch for ${id}`);
+  }
 });
 
 test('read-only access check covers both client roles and detects permission drift', async () => {
   const sql = fs.readFileSync(new URL('../checks/adventure-access.sql', import.meta.url), 'utf8');
   const initial = {
-    private_tables: 9, rls_tables: 9, private_schema_access: false,
+    private_tables: 10, rls_tables: 10, private_schema_access: false,
     private_table_grants: false, private_function_grants: false,
     rpc_count: 5, signed_out_rpc: 0, signed_in_rpc: 5, definer_with_empty_path: 5,
     profile: 'development', claims_enabled: false, regions: 0, reward_pools: 0, events: 0, receipts: 0, forest_slots: 6,
@@ -57,7 +82,7 @@ test('read-only access check covers both client roles and detects permission dri
       alter table duoquest_private.cosmetics disable row level security;
     `);
     assert.deepEqual((await db.query(sql)).rows, [{
-      ...initial, rls_tables: 8, private_table_grants: true, signed_out_rpc: 1,
+      ...initial, rls_tables: 9, private_table_grants: true, signed_out_rpc: 1,
     }]);
   } finally {
     await db.exec('rollback');
@@ -168,8 +193,167 @@ describe('mobile RPCs against the local database', () => {
   beforeEach(async () => {
     await db.exec(`
       truncate duoquest_private.claim_receipts cascade;
-      update duoquest_private.claim_config set claims_enabled = true;
+      truncate duoquest_private.pilot_access;
+      update duoquest_private.claim_config set claims_enabled = true, profile = 'development';
+      insert into duoquest_private.pilot_access (user_id, event_id, expires_at)
+        select u.id, e.id, now() + interval '1 hour'
+        from auth.users u cross join duoquest_private.chest_events e;
     `);
+  });
+
+  test('pilot review counts overlapping defects, excludes inactive events and ignores the switch', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(`
+        update duoquest_private.claim_config set claims_enabled = false;
+        update duoquest_private.chest_events set starts_at = now() + interval '10 minutes' where id = '${chest}';
+        update duoquest_private.chest_events set ends_at = now() where id = '${duplicate}';
+        update duoquest_private.chest_events set title = E'\\t ', ends_at = 'infinity' where pool_id = 'test-pool-1';
+        update duoquest_private.chest_events set latitude = 36, is_development = false where pool_id = 'test-pool-2';
+        update duoquest_private.reward_pools set active = false where id = 'test-pool-3';
+        update duoquest_private.cosmetics set active = false where id = 'forest-shoes';
+        update duoquest_private.chest_events set active = false, safe_label = '' where pool_id = 'test-pool-5';
+      `);
+      const expected = {
+        ...emptyReview, active_events: 7, profile_mismatch: 1, blank_labels: 1, invalid_window: 1, unsupported_metadata: 1,
+        outside_region: 1, disabled_pool: 1, no_active_rewards: 1, expired: 1, scheduled: 1, current_events: 1,
+      };
+      assert.deepEqual((await db.query(reviewSql)).rows, [expected]);
+      await db.exec('update duoquest_private.regions set enabled = false');
+      assert.deepEqual((await db.query(reviewSql)).rows, [{
+        ...expected, disabled_region: 7, scheduled: 0, current_events: 0,
+      }]);
+      await db.exec('delete from duoquest_private.claim_config');
+      assert.deepEqual((await db.query(reviewSql)).rows, [{
+        ...expected, profile: null, claims_enabled: null, profile_mismatch: 7,
+        disabled_region: 7, scheduled: 0, current_events: 0,
+      }]);
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+
+  test('neither client role can read, add or extend grants and invitations must expire', async () => {
+    await db.exec('truncate duoquest_private.pilot_access');
+    for (const role of ['anon', 'authenticated']) {
+      await asRole(role, role === 'anon' ? null : userId, async () => {
+        await assert.rejects(db.query('select * from duoquest_private.pilot_access'), { code: '42501' });
+        await assert.rejects(db.query(
+          "insert into duoquest_private.pilot_access values ($1, $2, now() + interval '1 day')", [userId, chest],
+        ), { code: '42501' });
+        await assert.rejects(db.query('update duoquest_private.pilot_access set expires_at = now()'), { code: '42501' });
+      });
+    }
+    await assert.rejects(db.query(
+      "insert into duoquest_private.pilot_access values ($1, $2, 'infinity')", [userId, chest],
+    ), { code: '23514' });
+  });
+
+  test('development discovery and new claims require the same user, event and unexpired grant', async () => {
+    await db.exec('truncate duoquest_private.pilot_access');
+    assert.deepEqual(await api.listNearby(fix()), []);
+    await assert.rejects(api.claimChest(chest, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+    const grants = await db.query(`
+      insert into duoquest_private.pilot_access values
+        ($1, $2, now() + interval '15 minutes'), ($1, $3, now()), ($4, $3, now() + interval '2 hours')
+      returning user_id, event_id, expires_at
+    `, [userId, chest, duplicate, secondUser]);
+    const other = createAdventureApi(localClient(secondUser));
+    const mine = await api.listNearby(fix());
+    const theirs = await other.listNearby(fix());
+    assert.deepEqual(mine.map(e => e.id), [chest]);
+    assert.deepEqual(theirs.map(e => e.id), [duplicate]);
+    const invitation = grants.rows.find(row => row.event_id === chest);
+    const event = await db.query('select ends_at from duoquest_private.chest_events where id = $1', [duplicate]);
+    assert.equal(mine[0].expiresAt, invitation.expires_at.getTime());
+    assert.equal(theirs[0].expiresAt, event.rows[0].ends_at.getTime());
+    await assert.rejects(api.claimChest(duplicate, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+    await assert.rejects(other.claimChest(chest, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+    assert.deepEqual(await api.getState(), initialAdventureState);
+    assert.deepEqual(await other.getState(), initialAdventureState);
+    assert.equal((await api.claimChest(chest, fix())).idempotent, false);
+  });
+
+  test('revoking access blocks new claims but the owner can recover an existing receipt', async () => {
+    const first = await api.claimChest(chest, fix());
+    const original = await api.getState();
+    await db.exec('delete from duoquest_private.pilot_access');
+    assert.deepEqual(await api.listNearby(fix()), []);
+    await assert.rejects(api.claimChest(duplicate, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+    const other = createAdventureApi(localClient(secondUser));
+    await assert.rejects(other.claimChest(chest, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+    await db.exec('update duoquest_private.claim_config set claims_enabled = false');
+    assert.deepEqual(await api.claimChest(chest, fix()), { ...first, idempotent: true });
+    assert.deepEqual(await api.getState(), original);
+    assert.deepEqual(await other.getState(), initialAdventureState);
+  });
+
+  test('profiles isolate development and ordinary events for both discovery and settlement', async () => {
+    await db.query('update duoquest_private.chest_events set is_development = false where id = $1', [duplicate]);
+    try {
+      assert.deepEqual((await api.listNearby(fix())).map(e => e.id), [chest]);
+      await assert.rejects(api.claimChest(duplicate, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+      await db.exec("update duoquest_private.claim_config set profile = 'production'");
+      await db.query('delete from duoquest_private.pilot_access where event_id = $1', [duplicate]);
+      assert.deepEqual((await api.listNearby(fix())).map(e => e.id), [duplicate]);
+      await assert.rejects(api.claimChest(chest, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+      assert.equal((await api.claimChest(duplicate, fix())).idempotent, false);
+      await assert.rejects(db.query(
+        'update duoquest_private.chest_events set is_development = true where id = $1', [duplicate],
+      ), { code: '23514', message: 'EVENT_ID_IMMUTABLE' });
+    } finally {
+      // Reset this disposable fixture only after removing its dependent receipt.
+      await db.exec('truncate duoquest_private.claim_receipts cascade');
+      await db.query('update duoquest_private.chest_events set is_development = true where id = $1', [duplicate]);
+    }
+  });
+
+  test('an unsupported event cannot break nearby results for a valid neighbor or be claimed directly', async () => {
+    try {
+      const title = '🌲'.repeat(100);
+      await db.query('update duoquest_private.chest_events set title = $1 where id = $2', [title, chest]);
+      for (const [badTitle, badLabel] of [
+        [title + 'a', 'Test only'], ['Test chest', '🌲'.repeat(251)], ['\u00a0\u3000', 'Test only'],
+      ]) {
+        await db.query('update duoquest_private.chest_events set title = $1, safe_label = $2 where id = $3',
+          [badTitle, badLabel, duplicate]);
+        const list = await api.listNearby(fix());
+        assert.deepEqual(list.map(e => e.id), [chest]);
+        assert.equal(list[0].title, title);
+        await assert.rejects(api.claimChest(duplicate, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+        const [review] = (await db.query(reviewSql)).rows;
+        assert.equal(review.current_events, 7);
+        assert.equal(review.unsupported_metadata + review.blank_labels, 1);
+      }
+      assert.deepEqual(await api.getState(), initialAdventureState);
+    } finally {
+      await db.exec("update duoquest_private.chest_events set title = 'Test chest', safe_label = 'Test only' where pool_id = 'test'");
+    }
+  });
+
+  test('incomplete event metadata, unbounded windows and empty pools cannot produce rewards', async () => {
+    try {
+      await db.query("update duoquest_private.chest_events set safe_label = E' \\t' where id = $1", [chest]);
+      await db.query("update duoquest_private.chest_events set ends_at = 'infinity' where id = $1", [duplicate]);
+      assert.deepEqual(await api.listNearby(fix()), []);
+      for (const id of [chest, duplicate]) {
+        await assert.rejects(api.claimChest(id, fix()), { code: 'EVENT_NOT_AVAILABLE' });
+      }
+      await db.exec(`
+        update duoquest_private.chest_events set safe_label = 'Test only', ends_at = now() + interval '1 hour'
+          where pool_id = 'test';
+        update duoquest_private.cosmetics set active = false where id = 'forest-head';
+      `);
+      assert.deepEqual(await api.listNearby(fix()), []);
+      await assert.rejects(api.claimChest(chest, fix()), { code: 'REWARD_POOL_EMPTY' });
+      assert.deepEqual(await api.getState(), initialAdventureState);
+    } finally {
+      await db.exec(`
+        update duoquest_private.chest_events set safe_label = 'Test only', ends_at = now() + interval '1 hour'
+          where pool_id = 'test';
+        update duoquest_private.cosmetics set active = true where id = 'forest-head';
+      `);
+    }
   });
 
   test('the mobile controller can find, claim, equip and restore through the SQL functions', async () => {
