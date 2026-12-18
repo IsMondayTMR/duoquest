@@ -34,6 +34,7 @@ const album = context.implementation_verified.local_photo_album;
 const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
 const pilot = context.implementation_verified.local_pilot_access;
+const login = context.implementation_verified.anonymous_login_review;
 const android = context.implementation_verified.foreground_recheck;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
@@ -56,14 +57,17 @@ const sections = [
   context.implementation_verified.mobile_photo_map.checks,
   '### 标准版登录与练习版收集',
   foundation.summary,
+  login.settings,
+  login.behavior,
+  login.verification,
   foundation.checks.android_recheck,
   '[标准版重启恢复](screenshots/cloud-restored.png) · [云端衣橱](screenshots/cloud-empty-wardrobe.png) · [附近事件查询](screenshots/cloud-no-events.png) · [练习版重启恢复](screenshots/practice-one-restored.png)',
   context.implementation_verified.android_auth_smoke.location_limit,
   '### 本机测试包',
-  `以下本地测试包构建于 ${android.as_of}，版本为 ${android.app_version}（versionCode ${android.version_code}）。安装包不提交 Git。可用文件大小和 SHA-256 区分同版本号的历史构建。`,
-  table(['版本', 'Windows 启动入口', '架构', '文件大小（字节）'], [
-    ['标准版', '`mobile/start-duoquest.cmd`', android.standard.abis.join(' / '), android.standard.bytes.toLocaleString('en-US')],
-    ['独立练习版', '`mobile/start-practice.cmd`', android.practice.abis.join(' / '), android.practice.bytes.toLocaleString('en-US')],
+  `以下本地测试包版本为 ${android.app_version}（versionCode ${android.version_code}）。安装包不提交 Git。可用文件大小和 SHA-256 区分同版本号的历史构建。`,
+  table(['版本', '构建日期', 'Windows 启动入口', '架构', '文件大小（字节）'], [
+    ['标准版', android.standard.built_on, '`mobile/start-duoquest.cmd`', android.standard.abis.join(' / '), android.standard.bytes.toLocaleString('en-US')],
+    ['独立练习版', android.practice.built_on, '`mobile/start-practice.cmd`', android.practice.abis.join(' / '), android.practice.bytes.toLocaleString('en-US')],
   ]),
   list([android.standard, android.practice].map(build => `\`${build.path}\` · SHA-256 \`${build.sha256}\``)),
   '### 早期地点相册验收',

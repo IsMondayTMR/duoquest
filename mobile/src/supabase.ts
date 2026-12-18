@@ -2,7 +2,8 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { createClient, processLock } from '@supabase/supabase-js';
-import { AdventureApiError, createAdventureApi, parseSupabaseConfiguration } from './adventure-api';
+import { createAdventureApi, parseSupabaseConfiguration } from './adventure-api';
+import { createAdventureIdentity } from './adventure-auth';
 import type { AdventureBackend } from './useAdventure';
 
 const rawUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -21,8 +22,7 @@ export const supabase = config ? createClient(config.url, config.publishableKey,
 
 export const cloudAdventure: AdventureBackend = supabase ? {
   api: createAdventureApi(supabase),
-  cachedUser: getCachedAdventureUser,
-  startUser: ensureAdventureUser,
+  ...createAdventureIdentity(supabase.auth),
   subscribe(changed) {
     const stop = subscribeSupabaseLifecycle();
     const auth = supabase.auth.onAuthStateChange((event, session) => {
@@ -34,41 +34,6 @@ export const cloudAdventure: AdventureBackend = supabase ? {
     };
   },
 } : supabaseConfiguration.status === 'missing' ? 'missing' : 'invalid';
-
-// Reading an existing session never creates an account or grants inventory.
-export async function getCachedAdventureUser(): Promise<string | null> {
-  if (!supabase) return null;
-  try {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw new AdventureApiError('AUTH_ERROR');
-    return data.session?.user.id ?? null;
-  } catch { throw new AdventureApiError('AUTH_ERROR'); }
-}
-
-let pendingStart: Promise<string> | null = null;
-// Call only after the user explicitly chooses to start cloud adventure.
-export function ensureAdventureUser(): Promise<string> {
-  if (!supabase) return Promise.reject(new AdventureApiError('CONFIG_REQUIRED'));
-  if (pendingStart) return pendingStart;
-  const client = supabase;
-  const task = (async () => {
-    try {
-      const { data: cached, error: cachedError } = await client.auth.getSession();
-      if (cachedError) throw new AdventureApiError('AUTH_ERROR');
-      if (cached.session?.user.id) return cached.session.user.id;
-      const { data, error } = await client.auth.signInAnonymously();
-      if (error?.code === 'anonymous_provider_disabled') throw new AdventureApiError('ANONYMOUS_DISABLED');
-      if (error || !data.user?.id || !data.session) throw new AdventureApiError('AUTH_UNAVAILABLE');
-      return data.user.id;
-    } catch (error) {
-      throw error instanceof AdventureApiError ? error : new AdventureApiError('AUTH_UNAVAILABLE');
-    }
-  })();
-  pendingStart = task;
-  const clear = () => { if (pendingStart === task) pendingStart = null; };
-  void task.then(clear, clear);
-  return task;
-}
 
 let lifecycleUsers = 0;
 let lifecycleSubscription: ReturnType<typeof AppState.addEventListener> | null = null;

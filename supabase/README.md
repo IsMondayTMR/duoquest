@@ -9,7 +9,7 @@ The [pilot access migration](migrations/20261217195527_restrict_pilot_events.sql
 - Nine private tables have row-level security enabled. All five public RPCs require the authenticated role. The hosted Data API returned HTTP 401 for an inventory request without a session.
 - Anonymous sign-ins were enabled for the development project on December 14, 2026. The standard Android build created one anonymous test user through the explicit start action. After process termination and an emulator restart, the app restored the inventory without signing up again. Hosted counts remained at one anonymous user and one session. The signed-in inventory and nearby event queries both returned empty results. The signed-out inventory request still returned 401.
 - The practice build collected and equipped one item locally. The cloud inventory and receipts remained empty. Hosted writes, concurrent claims, token renewal after expiry, and physical device GPS still need verification.
-- Review signup abuse controls and rate limits before wider distribution. Clearing application data can leave an anonymous account on the server without a way to recover it.
+- Anonymous sign-ins are limited to 30 requests per IP address per hour on the development project. CAPTCHA is off. Clearing application data can leave an anonymous account on the server without a way to recover it.
 - The development profile has claims disabled and zero events. Keep it disabled until the event location, safe public access, reward pool and test scope have been reviewed.
 - The security advisor flagged the five authenticated security-definer RPCs. These functions read and write private tables with an empty search path and check the caller through `duoquest_private.require_user()`. Direct client access to private tables is revoked. Review these privileged entry points again before enabling collection. Six private configuration and catalog tables intentionally have no client policies.
 
@@ -30,7 +30,13 @@ Run [adventure-access.sql](checks/adventure-access.sql) as the project owner in 
 | Claims, regions, reward pools, events, receipts | Disabled, 0, 0, 0, 0 |
 | Active forest slots | 6 |
 
-The five hosted RPC bodies and the caller check matched the migration. The security advisor still flags privileged functions, three policies covering anonymous accounts, and disabled leaked-password protection. Six private tables have RLS without client policies. Review any grant change and keep the owner checks in each RPC. A guest who signs in receives the authenticated role. The public Auth check confirmed anonymous sign-ins and a signed-out inventory response of HTTP 401. The project's CAPTCHA setting and actual anonymous signup rate limit remain unverified. Review [Supabase's abuse prevention guidance](https://supabase.com/docs/guides/auth/auth-anonymous) before expanding access.
+The five hosted RPC bodies and the caller check matched the migration. The security advisor still flags privileged functions, three policies covering anonymous accounts, and disabled leaked-password protection. Six private tables have RLS without client policies. Review any grant change and keep the owner checks in each RPC. A guest who signs in receives the authenticated role. The public Auth check confirmed anonymous sign-ins and a signed-out inventory response of HTTP 401.
+
+### Anonymous login review on December 17, 2026
+
+The Supabase dashboard for the project configured in the app showed 30 anonymous sign-ins per hour per IP under Authentication → Rate Limits. The separate five-minute sign-in limit excludes anonymous users. Authentication → Attack Protection showed CAPTCHA disabled. These are observed development settings. No settings were changed and no load test was run.
+
+The standard app distinguishes throttling and failed CAPTCHA checks using [Supabase Auth errors](https://supabase.com/docs/guides/auth/debugging/error-codes). It does not yet collect a CAPTCHA token. Before wider access, review [abuse prevention](https://supabase.com/docs/guides/auth/auth-anonymous) and test the chosen verification flow in the app before enabling enforcement. The login limit does not grant access to chests.
 
 ### Local forest rehearsal
 
