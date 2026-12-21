@@ -38,6 +38,8 @@ The Supabase dashboard for the project configured in the app showed 30 anonymous
 
 The standard app distinguishes throttling and failed CAPTCHA checks using [Supabase Auth errors](https://supabase.com/docs/guides/auth/debugging/error-codes). It does not yet collect a CAPTCHA token. Before wider access, review [abuse prevention](https://supabase.com/docs/guides/auth/auth-anonymous) and test the chosen verification flow in the app before enabling enforcement. The login limit does not grant access to chests.
 
+On December 18, the development client added a 60-second local pause after a throttled anonymous signup. The server still controls admission. Restoring an existing identity remains available and the client never retries signup on a timer. Tests use simulated SDK responses and do not intentionally exhaust a hosted quota.
+
 ### Local forest rehearsal
 
 The disposable PGlite suite creates six synthetic events, each with a single forest item of weight 1. It retries every claim, rejects an unowned preview item and restores the complete outfit in a fresh client. This fixture defines neither production odds nor a public test venue. Keep hosted collection disabled pending a reviewed venue, audience, test window, pool and explicit approval. Sequential retries do not verify concurrent hosted sessions.
@@ -49,6 +51,7 @@ The local schema has ten private tables with RLS, including `pilot_access`. The 
 - Development events require the development profile, the global switch and an unexpired invitation for the exact user and event. A different profile cannot see or grant those events. The production profile only matches non-development events.
 - Discovery returns the earlier of the event end and invitation expiry. A new claim locks the invitation and rechecks time after waiting. Revocation or expiry blocks new awards. An owner retry can still read its original receipt after revocation or shutdown.
 - Both paths check the region, event window and mobile metadata. Discovery omits pools without an active reward. Settlement still checks the submitted fix and selects the reward on the server. Do not infer physical presence from the invitation.
+- The client expires map markers and cards at the returned cutoff. An earlier revocation reaches the client on a fresh search or refused claim. A local PGlite test revokes one invitation after discovery, verifies that the rejected chest disappears and confirms a neighboring chest can still be claimed.
 
 Run [pilot-events.sql](checks/pilot-events.sql) as the owner to inspect configuration on either schema version. The December 17 hosted result was development mode, collection off and zero active events. Counts can overlap. `scheduled` and `current_events` exclude configuration defects and ignore the global switch, invitations, GPS and venue safety. The review returns no identifiers or coordinates. Verify the intended reward IDs and slots against the app catalog before publishing. The local catalog check covers the seeded items.
 

@@ -20,9 +20,11 @@ export const supabase = config ? createClient(config.url, config.publishableKey,
     persistSession: true, detectSessionInUrl: false, lock: processLock },
 }) : null;
 
-export const cloudAdventure: AdventureBackend = supabase ? {
+export const cloudAdventure: AdventureBackend = supabase && config ? {
   api: createAdventureApi(supabase),
-  ...createAdventureIdentity(supabase.auth),
+  ...createAdventureIdentity(supabase.auth, {
+    retryStore: { storage: AsyncStorage, namespace: config.namespace },
+  }),
   subscribe(changed) {
     const stop = subscribeSupabaseLifecycle();
     const auth = supabase.auth.onAuthStateChange((event, session) => {

@@ -13,7 +13,7 @@ export type AdventureService = {
   startUser: () => Promise<string>;
 } & (
   | { practice: true; endPractice: () => Promise<void> }
-  | { practice?: false; subscribe?: (changed: (id: string | null) => void) => () => void }
+  | { practice?: false; subscribe?: (changed: (id: string | null) => void) => () => void; signupWaitSeconds?: () => number }
 );
 type Operation = 'restore' | 'start' | 'search' | 'claim' | 'equip' | 'endPractice';
 type Snapshot = {
@@ -96,6 +96,22 @@ export function createAdventureController(service: AdventureService | null, curr
     });
   }
 
+  // Remove only the marker and card. Earned receipts and any pending
+  // confirmation stay available even after discovery access ends.
+  function removeChest(id: string) {
+    const chests = snapshot.chests;
+    if (chests?.some(chest => chest.id === id)) update({ chests: chests.filter(chest => chest.id !== id) });
+  }
+
+  function expireChests(): number | null {
+    const chests = snapshot.chests;
+    if (service?.practice || !chests?.length) return null;
+    const time = now();
+    const active = chests.filter(chest => chest.expiresAt > time);
+    if (active.length !== chests.length) update({ chests: active });
+    return active.length ? Math.min(...active.map(chest => chest.expiresAt)) - time : null;
+  }
+
   return {
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
@@ -103,6 +119,7 @@ export function createAdventureController(service: AdventureService | null, curr
       return () => { listeners.delete(listener); };
     },
     reset,
+    expireChests,
     sessionChanged(id: string | null) {
       if (!id || (user && id !== user)) reset();
       signedInId = id;
@@ -122,7 +139,9 @@ export function createAdventureController(service: AdventureService | null, curr
         if (!snapshot.inventory || snapshot.syncError) return {};
         const fix = currentFix();
         if (!fix || !canSearch(fix, now(), practice)) throw new AdventureApiError('INVALID_LOCATION');
-        const chests = await api.listNearby(fix);
+        const nearby = await api.listNearby(fix);
+        const time = now();
+        const chests = nearby.filter(chest => chest.expiresAt > time);
         return { chests, reward: null };
       });
     },
@@ -132,11 +151,25 @@ export function createAdventureController(service: AdventureService | null, curr
         if (!snapshot.inventory || snapshot.syncError || !chest || chest.claimed ||
             snapshot.inventory.claims.some(r => r.eventId === id)) return {};
         const fix = currentFix();
-        if (!fix || !getPublicClaimEligibility(chest, fix, now(), { allowMocked: practice }).eligible) {
+        const time = now();
+        if (chest.expiresAt <= time) {
+          removeChest(id);
+          throw new AdventureApiError('EVENT_NOT_AVAILABLE');
+        }
+        if (!fix || !getPublicClaimEligibility(chest, fix, time, { allowMocked: practice }).eligible) {
           throw new AdventureApiError('INVALID_LOCATION');
         }
         update({ reward: null });
-        const reward = await api.claimChest(id, fix);
+        let reward: ChestClaim;
+        try {
+          reward = await api.claimChest(id, fix);
+        } catch (error) {
+          if (current() && error instanceof AdventureApiError) {
+            if (error.code === 'CLAIMS_DISABLED') update({ chests: [] });
+            if (error.code === 'EVENT_NOT_AVAILABLE' || error.code === 'REWARD_POOL_EMPTY') removeChest(id);
+          }
+          throw error;
+        }
         if (!current()) return {};
         if (reward.receipt.eventId !== id) throw new AdventureApiError('INVALID_RESPONSE');
         // Keep the confirmed receipt even if the subsequent inventory read fails.

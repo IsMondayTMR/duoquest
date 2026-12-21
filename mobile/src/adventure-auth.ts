@@ -2,6 +2,18 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { AdventureApiError } from './adventure-api.ts';
 
 type AdventureAuth = Pick<SupabaseClient['auth'], 'getSession' | 'signInAnonymously'>;
+type RetryStorage = {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+};
+type IdentityOptions = {
+  now?: () => number;
+  retryStore?: { storage: RetryStorage; namespace: string };
+};
+
+// Local pacing for explicit sign-up retries only. The server decides when
+// the IP can sign up again, and the SDK error does not give us that time.
+const SIGNUP_PAUSE_MS = 60_000;
 
 // Supabase can return an Auth error or reject the request. Only expose known
 // codes to the UI, never the server message or a guessed retry countdown.
@@ -17,11 +29,46 @@ function loginError(error: unknown, fallback: 'AUTH_ERROR' | 'AUTH_UNAVAILABLE')
   return new AdventureApiError(fallback);
 }
 
-export function createAdventureIdentity(auth: AdventureAuth) {
+export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, retryStore }: IdentityOptions = {}) {
   let pendingStart: Promise<string> | null = null;
+  let retryAt = 0;
+  let loaded: Promise<void> | undefined;
+  const key = 'duoquest-signup-retry-v1-' + retryStore?.namespace;
+
+  function signupWaitSeconds() {
+    const remaining = retryAt - now();
+    return remaining > 0 && remaining <= SIGNUP_PAUSE_MS ? Math.ceil(remaining / 1000) : 0;
+  }
+
+  async function readDeadline() {
+    if (!retryStore) return;
+    try {
+      const raw = await retryStore.storage.getItem(key);
+      if (raw && /^\d{1,16}$/.test(raw)) {
+        retryAt = Number(raw);
+        if (!signupWaitSeconds()) retryAt = 0;
+      }
+    } catch {
+      // An unavailable local preference must not prevent session recovery.
+    }
+  }
+
+  async function signupFailed(error: unknown): Promise<never> {
+    const safe = loginError(error, 'AUTH_UNAVAILABLE');
+    if (safe.code === 'AUTH_RATE_LIMITED') {
+      retryAt = now() + SIGNUP_PAUSE_MS;
+      try {
+        await retryStore?.storage.setItem(key, String(retryAt));
+      } catch {
+        // Keep enforcing the in-memory deadline even if persistence fails.
+      }
+    }
+    throw safe;
+  }
 
   // A failed session read must never be treated as permission to sign up.
   async function cachedUser(): Promise<string | null> {
+    await (loaded ??= readDeadline());
     try {
       const { data, error } = await auth.getSession();
       if (error) throw error;
@@ -34,15 +81,16 @@ export function createAdventureIdentity(auth: AdventureAuth) {
   async function connect(): Promise<string> {
     const cached = await cachedUser();
     if (cached) return cached;
+    if (signupWaitSeconds()) throw new AdventureApiError('AUTH_RATE_LIMITED');
     let response;
     try {
       response = await auth.signInAnonymously();
     } catch (error) {
-      throw loginError(error, 'AUTH_UNAVAILABLE');
+      return signupFailed(error);
     }
     const { data, error } = response;
     if (error || !data.user?.id || data.session?.user.id !== data.user.id) {
-      throw loginError(error, 'AUTH_UNAVAILABLE');
+      return signupFailed(error);
     }
     return data.user.id;
   }
@@ -58,5 +106,5 @@ export function createAdventureIdentity(auth: AdventureAuth) {
     return task;
   }
 
-  return { cachedUser, startUser };
+  return { cachedUser, startUser, signupWaitSeconds };
 }

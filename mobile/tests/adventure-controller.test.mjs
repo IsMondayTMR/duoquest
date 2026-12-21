@@ -17,7 +17,7 @@ const collected = importServerReceipts(initialAdventureState, [receipt]).state;
 const wear = { type: 'equip', itemId: receipt.itemId };
 const equipped = adventureReducer(collected, wear);
 
-function harness() {
+function harness(clock = () => now) {
   const h = { user: null, fix, state: initialAdventureState, starts: 0, searches: [], claims: [], equips: [] };
   const api = {
     getState: async () => h.state,
@@ -41,7 +41,7 @@ function harness() {
   const service = {
     api, cachedUser: async () => h.user, startUser: async () => { h.starts++; return h.user = 'player'; },
   };
-  const create = () => createAdventureController(service, () => h.fix, () => now);
+  const create = () => createAdventureController(service, () => h.fix, clock);
   return Object.assign(h, { api, create, c: create() });
 }
 
@@ -183,6 +183,89 @@ test('a confirmed reward awaiting sync cannot carry over to another account', as
   assert.equal(snapshot.reward, null);
   assert.equal(snapshot.syncError, null);
   assert.equal(snapshot.inventory, initialAdventureState);
+});
+
+test('the next expiry removes only ended events and keeps the confirmed reward and inventory', async () => {
+  let time = now;
+  const h = harness(() => time);
+  const short = { ...chest, expiresAt: now + 5000 };
+  const neighbor = { ...chest, id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
+  h.api.listNearby = async () => [short, neighbor];
+  await h.c.start();
+  await h.c.search();
+  assert.equal(h.c.expireChests(), 5000);
+  await h.c.claim(short.id);
+  time += 5000;
+  assert.equal(h.c.expireChests(), 55000);
+  assert.deepEqual(h.c.getSnapshot().chests, [neighbor]);
+  time += 60_000;
+  assert.equal(h.c.expireChests(), null);
+  const state = h.c.getSnapshot();
+  assert.deepEqual(state.chests, []);
+  assert.deepEqual(state.reward.receipt, receipt);
+  assert.equal(state.inventory, collected);
+  assert.equal(h.claims.length, 1);
+});
+
+test('a search or tap crossing the cutoff cannot restore an expired marker or send a claim', async () => {
+  let time = now;
+  const h = harness(() => time);
+  const pending = Promise.withResolvers();
+  h.api.listNearby = () => pending.promise;
+  await h.c.start();
+  const search = h.c.search();
+  time += 1000;
+  pending.resolve([{ ...chest, expiresAt: time }]);
+  await search;
+  assert.deepEqual(h.c.getSnapshot().chests, []);
+  h.api.listNearby = async () => [{ ...chest, expiresAt: time + 1 }];
+  await h.c.search();
+  time++;
+  await h.c.claim(chest.id);
+  assert.deepEqual(h.c.getSnapshot().chests, []);
+  assert.equal(h.c.getSnapshot().error, new AdventureApiError('EVENT_NOT_AVAILABLE').message);
+  assert.equal(h.claims.length, 0);
+});
+
+test('claim failures remove an unavailable chest, clear disabled events or preserve a retryable search', async () => {
+  const neighbor = { ...chest, id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
+  const both = [chest, neighbor];
+  for (const [code, remaining] of [
+    ['EVENT_NOT_AVAILABLE', [neighbor]], ['REWARD_POOL_EMPTY', [neighbor]],
+    ['CLAIMS_DISABLED', []], ['LOCATION_TOO_FAR', both],
+  ]) {
+    const h = harness();
+    h.api.listNearby = async () => both;
+    let attempts = 0;
+    h.api.claimChest = async () => { attempts++; throw new AdventureApiError(code); };
+    await h.c.start();
+    await h.c.search();
+    await h.c.claim(chest.id);
+    const state = h.c.getSnapshot();
+    assert.deepEqual(state.chests ?? [], remaining, code);
+    assert.equal(state.error, new AdventureApiError(code).message);
+    assert.equal(state.inventory, initialAdventureState);
+    assert.equal(state.reward, null);
+    await h.c.claim(chest.id);
+    assert.equal(attempts, remaining.includes(chest) ? 2 : 1, code);
+  }
+});
+
+test('a late claim refusal cannot remove the same chest from a new session', async () => {
+  const h = harness();
+  const pending = Promise.withResolvers();
+  h.api.claimChest = () => pending.promise;
+  await h.c.start();
+  await h.c.search();
+  const oldRequest = h.c.claim(chest.id);
+  h.user = 'other';
+  h.c.sessionChanged(h.user);
+  await h.c.restore();
+  await h.c.search();
+  pending.reject(new AdventureApiError('EVENT_NOT_AVAILABLE'));
+  await oldRequest;
+  assert.deepEqual(h.c.getSnapshot().chests, [chest]);
+  assert.equal(h.c.getSnapshot().error, null);
 });
 
 test('failed claims grant nothing locally and retry reconciles the original server receipt', async () => {

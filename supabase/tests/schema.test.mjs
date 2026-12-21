@@ -274,6 +274,22 @@ describe('mobile RPCs against the local database', () => {
     assert.equal((await api.claimChest(chest, fix())).idempotent, false);
   });
 
+  test('revocation after discovery removes only the rejected chest and leaves its neighbor claimable', async () => {
+    const player = connect();
+    await player.restore();
+    await player.search();
+    assert.deepEqual(player.getSnapshot().chests.map(e => e.id), [chest, duplicate]);
+    await db.query('delete from duoquest_private.pilot_access where user_id = $1 and event_id = $2', [userId, chest]);
+    await player.claim(chest);
+    const state = player.getSnapshot();
+    assert.deepEqual(state.chests.map(e => e.id), [duplicate]);
+    assert.equal(state.reward, null);
+    assert.deepEqual(state.inventory, initialAdventureState);
+    assert.deepEqual(await api.getState(), initialAdventureState);
+    await player.claim(duplicate);
+    assert.deepEqual(player.getSnapshot().inventory.claims.map(r => r.eventId), [duplicate]);
+  });
+
   test('revoking access blocks new claims but the owner can recover an existing receipt', async () => {
     const first = await api.claimChest(chest, fix());
     const original = await api.getState();

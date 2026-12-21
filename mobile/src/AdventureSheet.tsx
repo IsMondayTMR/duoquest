@@ -97,11 +97,13 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
     if (reward || error || syncError) scroll.current?.scrollTo({ y: 0 });
   }, [reward, error, syncError]);
   const [, tick] = useState(0);
+  const waitSeconds = inventory ? 0 : adventure.signupWaitSeconds?.() ?? 0;
+  const waiting = waitSeconds > 0;
   useEffect(() => {
-    if (!inventory) return;
+    if (!inventory && !waiting) return;
     const timer = setInterval(() => tick(n => n + 1), 1000);
     return () => clearInterval(timer);
-  }, [inventory]);
+  }, [inventory, waiting]);
   const now = Date.now();
   const fix = location.phase === 'ready' ? location.fix : null;
   const locating = location.phase === 'locating' || location.phase === 'requesting';
@@ -139,8 +141,10 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
           </> : !inventory ? <>
             <Text style={styles.body}>开始后会创建或恢复匿名身份，在云端保存收藏与穿戴。清除应用数据或更换设备可能失去该身份。</Text>
             <Text style={styles.body}>搜索和领取时才会向冒险服务发送当前位置。自由试穿不会加入收藏。</Text>
-            <Action label={pending === 'restore' ? '正在恢复…' : busy ? '正在连接…' : '开始冒险'} disabled={busy} onPress={controller.start} />
-            {!!error && <Action label="重新检查已有身份" disabled={busy} onPress={controller.restore} />}
+            {waiting && !error && <Text style={styles.body}>上次登录请求过于频繁。等待期间仍可恢复已有身份。</Text>}
+            <Action label={pending === 'restore' ? '正在恢复…' : busy ? '正在连接…' :
+              waiting ? `本机 ${waitSeconds} 秒后可重试` : '开始冒险'} disabled={busy || waiting} onPress={controller.start} />
+            {(!!error || waiting) && <Action label="重新检查已有身份" disabled={busy} onPress={controller.restore} />}
           </> : <>
             <View style={styles.summary}>
               <Pressable accessibilityRole="button" disabled={busy} onPress={controller.restore} style={styles.sync}>
