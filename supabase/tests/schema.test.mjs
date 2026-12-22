@@ -22,6 +22,7 @@ before(async () => {
   await db.exec(`
     create role anon;
     create role authenticated;
+    create role supabase_auth_admin;
     create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
@@ -88,6 +89,118 @@ test('read-only access check covers both client roles and detects permission dri
     await db.exec('rollback');
   }
   assert.deepEqual((await db.query(sql)).rows, [initial]);
+});
+
+describe('optional anonymous signup budget', () => {
+  const review = fs.readFileSync(new URL('../checks/signup-budget.sql', import.meta.url), 'utf8');
+  const status = async () => (await db.query(review)).rows[0];
+  const runHook = user => asRole('supabase_auth_admin', null, async () => {
+    const event = { metadata: { name: 'before-user-created' }, user };
+    return (await db.query('select duoquest_auth.before_user_created($1::jsonb) as decision',
+      [JSON.stringify(event)])).rows[0].decision;
+  });
+  const guest = { is_anonymous: true, user_metadata: { is_anonymous: false } };
+
+  test('installation leaves the limit unset and records no admissions', async () => {
+    assert.deepEqual(await runHook(guest), {});
+    assert.deepEqual(await status(), {
+      hourly_limit: null, admitted_this_hour: 0, rls_enabled: true, invoker_with_empty_path: true,
+      client_grants: false, auth_has_required_grants: true, auth_can_set_limit: false,
+    });
+    assert.equal((await db.query('select window_start from duoquest_auth.signup_budget')).rows[0].window_start, null);
+  });
+
+  test('clients cannot invoke the hook or read counters and Auth cannot raise the cap', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      await asRole(role, userId, async () => {
+        await assert.rejects(db.query("select duoquest_auth.before_user_created('{}')"), { code: '42501' });
+        await assert.rejects(db.query('select * from duoquest_auth.signup_budget'), { code: '42501' });
+        await assert.rejects(db.query('update duoquest_auth.signup_budget set admitted = 0'), { code: '42501' });
+      });
+    }
+    await asRole('supabase_auth_admin', null, async () => {
+      await assert.rejects(db.query('update duoquest_auth.signup_budget set hourly_limit = null'), { code: '42501' });
+      await assert.rejects(db.query('delete from duoquest_auth.signup_budget'), { code: '42501' });
+    });
+    await assert.rejects(db.query('update duoquest_auth.signup_budget set hourly_limit = 0'), { code: '23514' });
+  });
+
+  test('the read-only review detects unexpected client column grants and Auth configuration access', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(`
+        grant select (admitted) on duoquest_auth.signup_budget to authenticated;
+        grant update (hourly_limit) on duoquest_auth.signup_budget to supabase_auth_admin;
+      `);
+      const result = await status();
+      assert.equal(result.client_grants, true);
+      assert.equal(result.auth_can_set_limit, true);
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+
+  test('only the Auth guest flag spends quota, refusals return a numeric 429 without further writes', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec('update duoquest_auth.signup_budget set hourly_limit = 2');
+      assert.deepEqual(await runHook(guest), {});
+      // Keep both admissions in the same window if the wall clock rolls over.
+      await db.exec("update duoquest_auth.signup_budget set window_start = window_start + interval '1 hour'");
+      assert.deepEqual(await runHook({ is_anonymous: true }), {});
+      const full = await status();
+      assert.equal(full.admitted_this_hour, 2);
+      const { error } = await runHook(guest);
+      assert.equal(error.http_code, 429);
+      assert.equal(typeof error.message, 'string');
+      assert.ok(error.message.trim());
+      assert.deepEqual(await runHook({ is_anonymous: false, user_metadata: { is_anonymous: true } }), {});
+      assert.deepEqual(await runHook({ user_metadata: { is_anonymous: true } }), {});
+      assert.deepEqual(await status(), full);
+      await db.exec('update duoquest_auth.signup_budget set hourly_limit = null');
+      assert.deepEqual(await runHook(guest), {});
+      assert.equal((await status()).admitted_this_hour, 2);
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+
+  test('a missing Auth update policy cannot silently admit uncounted guests', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(`
+        update duoquest_auth.signup_budget set hourly_limit = 1;
+        drop policy count_signups on duoquest_auth.signup_budget;
+        set local role supabase_auth_admin;
+      `);
+      await assert.rejects(
+        db.query(`select duoquest_auth.before_user_created('{"user":{"is_anonymous":true}}')`),
+        { code: 'P0002' },
+      );
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+
+  test('an exhausted prior hour rolls over at the UTC boundary regardless of session timezone', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(`
+        set local timezone = 'Asia/Kathmandu';
+        update duoquest_auth.signup_budget set hourly_limit = 1, admitted = 1,
+          window_start = date_trunc('hour', clock_timestamp(), 'UTC') - interval '1 hour';
+      `);
+      assert.equal((await status()).admitted_this_hour, 0);
+      assert.deepEqual(await runHook(guest), {});
+      const { rows } = await db.query(`
+        select admitted, window_start = date_trunc('hour', clock_timestamp(), 'UTC') as current_window
+        from duoquest_auth.signup_budget
+      `);
+      assert.deepEqual(rows, [{ admitted: 1, current_window: true }]);
+    } finally {
+      await db.exec('rollback');
+    }
+  });
 });
 
 test('anonymous database role cannot call the adventure RPC', async () => {

@@ -35,6 +35,7 @@ const prototype = atlas.assets;
 const foundation = context.implementation_verified.mobile_adventure_foundation;
 const pilot = context.implementation_verified.local_pilot_access;
 const login = context.implementation_verified.anonymous_login_review;
+const budget = context.implementation_verified.local_signup_budget;
 const android = context.implementation_verified.foreground_recheck;
 const travel = context.travel_frog_proposal;
 const delivery = context.implementation_verified.mobile_fantasy_only;
@@ -145,12 +146,19 @@ const sections = [
     ['纯状态模型', `${foundation.checks.state_model_tests}项测试通过；位置、幂等领取、库存、穿戴和严格存档验证`],
     ['移动端检查', `TypeScript ${foundation.checks.typescript}，共 ${foundation.checks.mobile_total_tests} 项测试通过，包含上述纯状态模型测试`],
     ['本地数据库检查', `${foundation.checks.database_smoke_tests}项 PGlite 检查通过；采用本地模拟 Auth`],
-    ['本机 PostgreSQL 并发检查', `${pilot.concurrent_tests} 项通过，版本 ${pilot.postgres_version}，模拟身份，使用独立数据库连接`],
+    ['本机 PostgreSQL 并发检查', `${pilot.concurrent_tests + budget.concurrent_tests} 项通过，版本 ${pilot.postgres_version}，模拟身份，使用独立数据库连接`],
+    ['本机 Supabase Auth 联测', `${budget.integration_tests} 项通过，使用 Auth ${budget.auth_version} 和移动端登录库`],
     ['当前 App', foundation.app_integration],
     ['独立练习版', foundation.practice_integration],
     ['云端', foundation.cloud_integration],
   ]) : '',
   foundation ? list(foundation.remaining_work) : '',
+  '### 匿名注册总量限制的本地验证',
+  budget.scope,
+  budget.behavior,
+  budget.verification,
+  budget.limits,
+  `[本地迁移](../${budget.migration}) · [权限与用量检查](../${budget.review}) · [登录联测](../${budget.test}) · [复测说明](../supabase/README.md#local-auth-integration)`,
   '### 小范围宝箱测试的本地验证',
   pilot.scope,
   pilot.access,

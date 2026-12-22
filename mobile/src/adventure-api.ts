@@ -31,7 +31,7 @@ const SAFE_ERRORS: Record<string, string> = {
   RPC_ERROR: '冒险服务暂时无法完成操作，请重试。',
   AUTH_ERROR: '暂时无法恢复冒险身份，请检查网络后重试。',
   AUTH_UNAVAILABLE: '暂时无法开始冒险，请稍后重试。',
-  AUTH_RATE_LIMITED: '当前网络的登录请求过于频繁，请稍后再试。仍可浏览地图和自由试穿。',
+  AUTH_RATE_LIMITED: '登录请求过于频繁，请稍后再试。仍可浏览地图和自由试穿。',
   AUTH_CAPTCHA_FAILED: '人机验证未通过。当前版本暂不支持验证码，仍可浏览地图和自由试穿。',
   ANONYMOUS_DISABLED: '冒险服务尚未开启匿名登录，可继续浏览地图和自由试穿。',
   CONFIG_REQUIRED: '请先配置冒险服务连接。',

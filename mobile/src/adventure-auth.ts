@@ -12,7 +12,7 @@ type IdentityOptions = {
 };
 
 // Local pacing for explicit sign-up retries only. The server decides when
-// the IP can sign up again, and the SDK error does not give us that time.
+// to accept new sign-ups, and the SDK error does not give us that time.
 const SIGNUP_PAUSE_MS = 60_000;
 
 // Supabase can return an Auth error or reject the request. Only expose known

@@ -1,74 +1,21 @@
-// Optional multi-session checks. Start a disposable local cluster, never accept
-// an existing database URL and never use the app's credentials or Auth server.
+// Optional lock contention checks using emulated Auth and separate sessions.
 import assert from 'node:assert/strict';
-import { execFile, execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
-import net from 'node:net';
-import path from 'node:path';
 import test, { before, after } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { session, sql, startPostgres, stopPostgres } from './local-postgres.mjs';
 
-const host = '127.0.0.1';
 const user = '11111111-1111-4111-8111-111111111111';
 const chest = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const other = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const cache = fileURLToPath(new URL('../../.cache/', import.meta.url));
-const tools = process.env.DUOQUEST_PG_BIN ?? '';
-const bin = name => path.join(tools, process.platform === 'win32' ? name + '.exe' : name);
-const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^PG/i.test(key)));
-const opts = { windowsHide: true, encoding: 'utf8', env, timeout: 30000 };
-const password = randomBytes(32).toString('hex');
-let dir, data, port;
 
-function session(name, query, hold = false) {
-  let child;
-  const result = new Promise(resolve => {
-    child = execFile(bin('psql'), [
-      '-X', '-qAtw', '-v', 'ON_ERROR_STOP=1', '-h', host, '-p', String(port), '-U', 'dq_test', '-d', 'postgres',
-    ], { ...opts, env: { ...env, PGAPPNAME: name, PGPASSWORD: password, PGCLIENTENCODING: 'UTF8' } },
-    (error, stdout, stderr) => resolve({ error, output: stdout.trim(), stderr }));
-  });
-  child.stdin.write(query + '\n');
-  if (!hold) child.stdin.end();
-  return { result, finish: query => child.stdin.end(query + '\n') };
-}
-
-async function sql(query) {
-  const { error, output } = await session('observer', query).result;
-  if (error) throw error;
-  return output;
-}
-
+after(stopPostgres);
 before(async () => {
-  const listener = net.createServer();
-  await new Promise((resolve, reject) => listener.once('error', reject).listen(0, host, resolve));
-  port = listener.address().port;
-  await new Promise(resolve => listener.close(resolve));
-  fs.mkdirSync(cache, { recursive: true });
-  dir = fs.mkdtempSync(path.join(cache, 'dq-postgres-'));
-  data = path.join(dir, 'data');
-  const pw = path.join(dir, 'pw');
-  fs.writeFileSync(pw, password + '\n', { mode: 0o600, flag: 'wx' });
-  try {
-    execFileSync(bin('initdb'), [
-      '-D', data, '--no-locale', '-E', 'UTF8', '-U', 'dq_test', '-A', 'scram-sha-256', '--pwfile=' + pw,
-    ], opts);
-  } finally {
-    fs.unlinkSync(pw);
-  }
-  // Do not pass Node's pipes to the long-lived server on Windows. pg_ctl
-  // exits after startup, but inherited handles would keep execFileSync waiting.
-  execFileSync(bin('pg_ctl'), [
-    'start', '-D', data, '-l', path.join(dir, 'server.log'), '-w', '-t', '20',
-    '-o', `-h ${host} -p ${port} -c timezone=UTC -c idle_in_transaction_session_timeout=20000`,
-  ], { ...opts, stdio: 'ignore' });
-  // Verify the freshly initialized cluster before any SQL that writes.
-  assert.equal(fs.realpathSync(await sql('show data_directory;')), fs.realpathSync(data));
+  await startPostgres();
   await sql(`
     create role anon;
     create role authenticated;
+    create role supabase_auth_admin;
     create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
@@ -92,17 +39,6 @@ before(async () => {
   `);
 });
 
-after(() => {
-  if (!dir) return;
-  const target = fs.realpathSync(dir);
-  assert.equal(path.dirname(target), fs.realpathSync(cache));
-  assert.match(path.basename(target), /^dq-postgres-[a-zA-Z0-9]{6}$/);
-  if (fs.existsSync(path.join(data, 'postmaster.pid'))) {
-    execFileSync(bin('pg_ctl'), ['stop', '-D', data, '-m', 'fast', '-w', '-t', '20'], opts);
-  }
-  fs.rmSync(target, { recursive: true, maxRetries: 5, retryDelay: 100 });
-});
-
 const claim = id => `
   set role authenticated;
   set "request.jwt.claim.sub" = '${user}';
@@ -117,13 +53,17 @@ async function observe(condition) {
   assert.fail('Expected concurrent session state was not observed: ' + condition);
 }
 
-async function contend(firstQuery, secondQuery, beforeCommit = '') {
+async function contendClaims(...args) {
   await sql(`
     truncate duoquest_private.claim_receipts cascade;
     truncate duoquest_private.pilot_access;
     insert into duoquest_private.pilot_access
       select '${user}', id, now() + interval '1 hour' from duoquest_private.chest_events;
   `);
+  return contend(...args);
+}
+
+async function contend(firstQuery, secondQuery, beforeCommit = '') {
   // Use a marker after the query so the transient idle state following BEGIN
   // cannot be mistaken for a transaction that already holds the target lock.
   const first = session('starting', `begin;\n${firstQuery}\nset application_name = 'holder';`, true);
@@ -147,7 +87,7 @@ const counts = () => sql(`select (select count(*) from duoquest_private.claim_re
   (select count(*) from duoquest_private.owned_cosmetics);`);
 
 test('two sessions claiming one event receive the same single receipt', async () => {
-  const [first, second] = await contend(claim(chest), claim(chest));
+  const [first, second] = await contendClaims(claim(chest), claim(chest));
   if (second.error) throw second.error;
   assert.equal(JSON.parse(first).idempotent, false);
   assert.deepEqual(JSON.parse(second.output), { ...JSON.parse(first), idempotent: true });
@@ -155,7 +95,7 @@ test('two sessions claiming one event receive the same single receipt', async ()
 });
 
 test('two events dropping the same item preserve one first acquisition', async () => {
-  const [first, second] = await contend(claim(chest), claim(other));
+  const [first, second] = await contendClaims(claim(chest), claim(other));
   if (second.error) throw second.error;
   assert.equal(JSON.parse(first).already_owned, false);
   assert.equal(JSON.parse(second.output).already_owned, true);
@@ -164,7 +104,7 @@ test('two events dropping the same item preserve one first acquisition', async (
 });
 
 test('a claim waiting behind a revocation cannot award an item after commit', async () => {
-  const [, second] = await contend(
+  const [, second] = await contendClaims(
     `delete from duoquest_private.pilot_access where user_id = '${user}' and event_id = '${chest}';`, claim(chest),
   );
   assert.ok(second.error);
@@ -174,7 +114,7 @@ test('a claim waiting behind a revocation cannot award an item after commit', as
 
 test('the access cutoff is evaluated after the lock wait, not at request start', async () => {
   const target = `where user_id = '${user}' and event_id = '${chest}'`;
-  const [, second] = await contend(
+  const [, second] = await contendClaims(
     `select event_id from duoquest_private.pilot_access ${target} for update;`,
     claim(chest),
     `update duoquest_private.pilot_access set expires_at = clock_timestamp() ${target};`,
@@ -182,4 +122,20 @@ test('the access cutoff is evaluated after the lock wait, not at request start',
   assert.ok(second.error);
   assert.match(second.stderr, /EVENT_NOT_AVAILABLE/);
   assert.equal(await counts(), '0|0');
+});
+
+test('two Auth sessions competing for the last anonymous signup allow exactly one', async () => {
+  // Pin the counter ahead of the clock so a real UTC rollover during the
+  // observed lock wait cannot legitimately admit both requests.
+  await sql(`update duoquest_auth.signup_budget set hourly_limit = 2, admitted = 1,
+    window_start = date_trunc('hour', clock_timestamp(), 'UTC') + interval '1 hour';`);
+  const signup = `
+    set role supabase_auth_admin;
+    select duoquest_auth.before_user_created('{"metadata":{"name":"before-user-created"},"user":{"is_anonymous":true}}');
+  `;
+  const [first, second] = await contend(signup, signup);
+  if (second.error) throw second.error;
+  assert.deepEqual(JSON.parse(first), {});
+  assert.equal(JSON.parse(second.output).error.http_code, 429);
+  assert.equal(await sql('select admitted from duoquest_auth.signup_budget;'), '2');
 });

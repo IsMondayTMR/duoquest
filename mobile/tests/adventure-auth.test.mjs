@@ -23,6 +23,7 @@ test('the SDK and controller distinguish throttling from failed verification wit
   const requests = [];
   const replies = [
     [429, 'over_request_rate_limit', /过于频繁/],
+    [429, 'unknown', /过于频繁/],
     [429, undefined, /过于频繁/],
     [400, 'captcha_failed', /人机验证/],
     [422, 'anonymous_provider_disabled', /尚未开启匿名登录/],
@@ -34,7 +35,7 @@ test('the SDK and controller distinguish throttling from failed verification wit
       fetch: async (url, options) => {
         const [status, code] = replies[requests.length];
         requests.push([new URL(url).pathname, options.method]);
-        return Response.json({ code, msg: 'raw server details' }, {
+        return Response.json({ code, message: 'raw server details' }, {
           status, headers: { 'X-Supabase-Api-Version': '2024-01-01' },
         });
       },
@@ -54,6 +55,7 @@ test('the SDK and controller distinguish throttling from failed verification wit
     assert.equal(state.pending, null);
     assert.equal(state.inventory, null);
     if (replies[index][0] === 429) {
+      assert.doesNotMatch(state.error, /网络/);
       await controller.start();
       assert.match(controller.getSnapshot().error, /过于频繁/);
     }

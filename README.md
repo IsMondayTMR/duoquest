@@ -31,6 +31,8 @@ Android 模拟器截图中的照片使用项目插画演示。练习版与标准
 
 开发项目已开启[Supabase 匿名登录](supabase/README.md)。标准版已在 Android 模拟器上验证[重启恢复](docs/screenshots/cloud-restored.png)、[空库存](docs/screenshots/cloud-empty-wardrobe.png)和[附近查询](docs/screenshots/cloud-no-events.png)。未登录读取库存返回 401。云端领取仍关闭，尚未发布事件。要体验开箱和穿戴，可使用独立练习版。
 
+[匿名注册总量限制](supabase/README.md#local-anonymous-signup-budget)默认关闭，尚未部署。本地 Supabase Auth 与 App 登录库已验证超额时不新增账号，已有会话可以刷新。项目额度恢复且本机等待结束后，用户可手动重试。正式额度和人机验证方案待定。
+
 [只读权限检查](supabase/checks/adventure-access.sql)可核对开发库权限和领取开关。[宝箱配置检查](supabase/checks/pilot-events.sql)只输出汇总，不返回用户或坐标。本地数据库已验证按用户、宝箱和有效期限制测试资格，以及六件森林套装、穿戴与恢复。[本机 PostgreSQL 并发测试](supabase/README.md#local-multi-session-checks)覆盖重复领取、重复掉落、撤销及到期。新迁移尚未部署，实地测试地点待定。
 
 ## 目录
