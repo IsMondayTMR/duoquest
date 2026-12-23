@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isPhotoId, isPhotoRecord, photoPins, photoPlace, placeKey } from '../src/photo-model.ts';
+import { isPhotoId, isPhotoRecord, photoAtTraveler, photoPins, photoPlace, placeKey } from '../src/photo-model.ts';
 
 const place = photoPlace('  金门公园 ', [-122.476801, 37.769401]);
 const record = { id: 'ad9346db-ab97-43ae-8b60-505060abec61', place, visitedAt: 1788200000000 };
@@ -49,6 +49,21 @@ test('repeat visits share a pin with the newest photo and still have individual 
   assert.equal(visits.length, 3);
   assert.deepEqual(photoPins([first]), [{ photo: first, count: 1 }]);
   assert.deepEqual(photoPins([]), []);
+});
+
+test('the traveler gets just the matching grouped pin without moving the saved visit', () => {
+  const other = { ...record, id: 'other', place: photoPlace('远处', [-120, 39]) };
+  const recent = { ...record, id: 'recent', visitedAt: record.visitedAt + 1 };
+  const pins = photoPins([other, record, recent]);
+  const here = photoAtTraveler(pins, [place.longitude, place.latitude]);
+  assert.equal(here, pins[1]);
+  assert.equal(here.count, 2);
+  assert.equal(here.photo, recent);
+  assert.equal(photoAtTraveler(pins, [-122.476803, 37.7694]), here);
+  assert.equal(photoAtTraveler(pins, [-122.477, 37.7694]), undefined);
+  assert.equal(photoAtTraveler(pins), undefined);
+  assert.equal(photoAtTraveler([], [place.longitude, place.latitude]), undefined);
+  assert.deepEqual(here.photo.place, { name: '金门公园', longitude: -122.476801, latitude: 37.769401 });
 });
 
 test('viewing a past visit shows that exact picture without splitting its location or reordering cards', () => {

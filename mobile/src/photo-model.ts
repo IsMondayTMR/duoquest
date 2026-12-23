@@ -28,11 +28,20 @@ export function photoPlace(name: string, coordinates: readonly number[]): PhotoP
 
 // Keep the original coordinates for storage, and coalesce repeat visits at
 // the same small map pin even when the user changes the display name.
-export function placeKey(place: PhotoPlace) {
+export function placeKey(place: Pick<PhotoPlace, 'longitude' | 'latitude'>) {
   return Math.round(place.longitude * 10000) + '/' + Math.round(place.latitude * 10000);
 }
 
 export type PhotoPin = { photo: VisitPhoto; count: number };
+
+// Use the album's existing grouping so a slightly different GPS fix still
+// finds the same place. Only the exploration marker follows the traveler.
+export function photoAtTraveler(pins: readonly PhotoPin[], coordinate?: readonly number[]) {
+  if (!coordinate) return;
+  const [longitude, latitude] = coordinate;
+  const key = placeKey({ longitude, latitude });
+  return pins.find(pin => placeKey(pin.photo.place) === key);
+}
 
 // A chosen visit temporarily overrides its place's cover, without reordering
 // the cards or changing which photo is newest in the album.
