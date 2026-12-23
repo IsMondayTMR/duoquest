@@ -1,9 +1,11 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
+import { randomUUID } from 'expo-crypto';
 import { createClient, processLock } from '@supabase/supabase-js';
 import { createAdventureApi, parseSupabaseConfiguration } from './adventure-api';
 import { createAdventureIdentity } from './adventure-auth';
+import { createSignupVerification } from './signup-verification';
 import type { AdventureBackend } from './useAdventure';
 
 const rawUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -24,6 +26,8 @@ export const cloudAdventure: AdventureBackend = supabase && config ? {
   api: createAdventureApi(supabase),
   ...createAdventureIdentity(supabase.auth, {
     retryStore: { storage: AsyncStorage, namespace: config.namespace },
+    verification: createSignupVerification(process.env.EXPO_PUBLIC_TURNSTILE_URL, randomUUID,
+      () => AppState.currentState === 'active'),
   }),
   subscribe(changed) {
     const stop = subscribeSupabaseLifecycle();

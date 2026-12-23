@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AdventureApiError } from './adventure-api.ts';
+import type { SignupVerification } from './signup-verification.ts';
 
 type AdventureAuth = Pick<SupabaseClient['auth'], 'getSession' | 'signInAnonymously'>;
 type RetryStorage = {
@@ -9,6 +10,7 @@ type RetryStorage = {
 type IdentityOptions = {
   now?: () => number;
   retryStore?: { storage: RetryStorage; namespace: string };
+  verification?: SignupVerification;
 };
 
 // Local pacing for explicit sign-up retries only. The server decides when
@@ -29,7 +31,7 @@ function loginError(error: unknown, fallback: 'AUTH_ERROR' | 'AUTH_UNAVAILABLE')
   return new AdventureApiError(fallback);
 }
 
-export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, retryStore }: IdentityOptions = {}) {
+export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, retryStore, verification }: IdentityOptions = {}) {
   let pendingStart: Promise<string> | null = null;
   let retryAt = 0;
   let loaded: Promise<void> | undefined;
@@ -79,12 +81,22 @@ export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, r
   }
 
   async function connect(): Promise<string> {
+    const checkActive = verification?.begin();
     const cached = await cachedUser();
     if (cached) return cached;
     if (signupWaitSeconds()) throw new AdventureApiError('AUTH_RATE_LIMITED');
+    let captchaToken: string | undefined;
+    if (verification) {
+      checkActive?.();
+      captchaToken = await verification.request();
+      // A different login may have completed while the challenge was visible.
+      const restored = await cachedUser();
+      if (restored) return restored;
+      checkActive?.();
+    }
     let response;
     try {
-      response = await auth.signInAnonymously();
+      response = await auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
     } catch (error) {
       return signupFailed(error);
     }
@@ -106,5 +118,5 @@ export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, r
     return task;
   }
 
-  return { cachedUser, startUser, signupWaitSeconds };
+  return { cachedUser, startUser, signupWaitSeconds, verification };
 }

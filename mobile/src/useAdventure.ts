@@ -45,6 +45,7 @@ export function useAdventure(backend: AdventureBackend, currentFix: () => Positi
   return {
     ...snapshot, config: typeof backend === 'string' ? backend : 'configured', practice, controller,
     signupWaitSeconds: service && !service.practice ? service.signupWaitSeconds : undefined,
+    verification: service && !service.practice ? service.verification : undefined,
     chests: chests?.map(chest => claimed.has(chest.id) ? { ...chest, claimed: true } : chest) ?? null,
     cloud: inventory ? {
       state: inventory, practice, dispatch: controller.equip, busy: !!pending, error: syncError, retry: controller.restore,

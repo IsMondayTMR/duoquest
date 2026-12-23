@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import type { SignupChallenge } from './signup-verification';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Mapbox from '@rnmapbox/maps';
 import type { MapChest } from './adventure-api';
@@ -89,8 +91,44 @@ function RewardCard({ adventure }: Pick<Props, 'adventure'>) {
   </View>;
 }
 
+function VerificationPanel({ challenge, cancel }: { challenge: SignupChallenge; cancel: () => void }) {
+  return <>
+    <Text style={styles.body}>请完成人机验证。通过后会自动继续创建冒险身份。</Text>
+    <View style={styles.verification}>
+      <WebView source={{ uri: challenge.uri }} javaScriptEnabled domStorageEnabled startInLoadingState
+        geolocationEnabled={false} allowFileAccess={false} mixedContentMode="never"
+        javaScriptCanOpenWindowsAutomatically={false} onOpenWindow={() => {}} cacheEnabled={false}
+        onError={challenge.fail} onHttpError={challenge.fail}
+        onContentProcessDidTerminate={challenge.fail} onRenderProcessGone={challenge.fail}
+        onMessage={({ nativeEvent }) => challenge.receive(nativeEvent.url, nativeEvent.data)}
+        // The built-in whitelist sends non-matches to external apps. Handle
+        // every scheme here instead, including frame and redirect requests.
+        originWhitelist={['*']}
+        onShouldStartLoadWithRequest={request => challenge.allowNavigation(request.url, request.isTopFrame)}
+        onNavigationStateChange={({ url }) => {
+          if (!challenge.allowNavigation(url, true)) challenge.fail();
+        }}
+      />
+    </View>
+    <Action label="取消验证" onPress={cancel} />
+  </>;
+}
+
 export function AdventureSheet({ adventure, location, selectedId, onLocate, onClose, onWardrobe }: Props) {
-  const { config, controller, pending, inventory, error, syncError, reward, chests, practice } = adventure;
+  const { config, controller, pending, inventory, error, syncError, reward, chests, practice, verification } = adventure;
+  const [challenge, showChallenge] = useState<SignupChallenge | null>(null);
+  useEffect(() => {
+    if (!verification) return;
+    const detach = verification.attach(showChallenge);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active') verification.cancel();
+    });
+    return () => { subscription.remove(); detach(); };
+  }, [verification]);
+  function close() {
+    verification?.cancel();
+    onClose();
+  }
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
@@ -119,9 +157,9 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
     getPublicClaimEligibility(practiceChest, fix, now, { allowMocked: true }).reason === 'too-far';
   const searchLabel = practice ? (inventory?.owned.length ? '寻找下一只宝箱' : '寻找练习宝箱') :
     chests ? '刷新附近宝箱' : '搜索附近宝箱';
-  return <Modal transparent animationType="slide" onRequestClose={onClose}>
+  return <Modal transparent animationType="slide" onRequestClose={close}>
     <View style={styles.scrim}>
-      <Pressable accessibilityLabel="关闭冒险面板" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable accessibilityLabel="关闭冒险面板" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
         <View style={styles.row}>
           <Image source={icons['dq-chest']} style={styles.icon} />
@@ -129,7 +167,7 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
             <Text style={styles.kicker}>DUOQUEST　/　{practice ? '本机练习' : '探索'}</Text>
             <Text style={styles.title}>{practice ? '森林寻宝' : inventory ? '附近的宝箱' : '开启冒险'}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}><Text style={styles.link}>返回地图</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={close} style={styles.close}><Text style={styles.link}>返回地图</Text></Pressable>
         </View>
         <ScrollView ref={scroll} contentContainerStyle={styles.content}>
           {config !== 'configured' ? <Text style={styles.body}>
@@ -138,9 +176,11 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
             <Text style={styles.body}>在模拟器上开启六只练习宝箱，收齐「森之精灵」。使用模拟器的前台位置，无需实际移动。</Text>
             <Text style={styles.body}>练习收藏只保存在本机，不会创建账号或同步到云端。</Text>
             <Action label={busy ? '读取中…' : '开始练习'} disabled={busy} onPress={controller.start} />
-          </> : !inventory ? <>
+          </> : challenge && verification ? <VerificationPanel key={challenge.uri} challenge={challenge} cancel={verification.cancel} />
+          : !inventory ? <>
             <Text style={styles.body}>开始后会创建或恢复匿名身份，在云端保存收藏与穿戴。清除应用数据或更换设备可能失去该身份。</Text>
             <Text style={styles.body}>搜索和领取时才会向冒险服务发送当前位置。自由试穿不会加入收藏。</Text>
+            {verification && <Text style={styles.body}>新建身份时会加载 Cloudflare 人机验证。恢复已有身份无需验证。</Text>}
             {waiting && !error && <Text style={styles.body}>上次登录请求过于频繁。等待期间仍可恢复已有身份。</Text>}
             <Action label={pending === 'restore' ? '正在恢复…' : busy ? '正在连接…' :
               waiting ? `本机 ${waitSeconds} 秒后可重试` : '开始冒险'} disabled={busy || waiting} onPress={controller.start} />
@@ -209,6 +249,7 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#14291e55' },
   sheet: { maxHeight: '82%', backgroundColor: '#fbf7ec', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 14 },
   content: { gap: 12, paddingBottom: 8 },
+  verification: { height: 154, overflow: 'hidden', borderRadius: 14, backgroundColor: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
   icon: { width: 42, height: 42 },

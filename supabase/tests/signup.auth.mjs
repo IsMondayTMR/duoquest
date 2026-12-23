@@ -14,7 +14,7 @@ import { freePort, host, sql, startPostgres, stopPostgres } from './local-postgr
 const { AuthClient } = createRequire(new URL('../../mobile/package.json', import.meta.url))('@supabase/supabase-js');
 const migration = new URL('../migrations/20261222204056_anonymous_signup_budget.sql', import.meta.url);
 
-async function startAuth(t, executable, { port, dir }) {
+async function startAuth(t, executable, { port, dir }, { captcha = false } = {}) {
   const secret = randomBytes(32).toString('hex');
   await sql(`
     create role postgres;
@@ -43,6 +43,11 @@ async function startAuth(t, executable, { port, dir }) {
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: 'true',
       GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED: 'true',
       GOTRUE_HOOK_BEFORE_USER_CREATED_URI: 'pg-functions://postgres/duoquest_auth/before_user_created',
+      ...(captcha && {
+        GOTRUE_SECURITY_CAPTCHA_ENABLED: 'true',
+        GOTRUE_SECURITY_CAPTCHA_PROVIDER: 'turnstile',
+        GOTRUE_SECURITY_CAPTCHA_SECRET: randomBytes(32).toString('hex'),
+      }),
     },
   });
   const closed = new Promise(resolve => child.once('close', resolve));
@@ -110,4 +115,25 @@ test('local Auth enforces anonymous limits through the mobile SDK and preserves 
   assert.equal(await counts(), '1|2|2');
   assert.ok(await retry.startUser());
   assert.equal(await counts(), '1|3|3');
+});
+
+test('local Auth rejects a missing CAPTCHA before consuming quota or creating a guest session', async t => {
+  assert.ok(process.env.DUOQUEST_AUTH_BIN, 'Set DUOQUEST_AUTH_BIN to a local Supabase Auth executable.');
+  const executable = path.resolve(process.env.DUOQUEST_AUTH_BIN);
+  let url;
+  try {
+    url = await startAuth(t, executable, await startPostgres(), { captcha: true });
+  } finally {
+    t.after(stopPostgres);
+  }
+  await sql('update duoquest_auth.signup_budget set hourly_limit = 1;');
+  const counts = () => sql(`select admitted, (select count(*) from auth.users where is_anonymous),
+    (select count(*) from auth.sessions) from duoquest_auth.signup_budget;`);
+  assert.equal(await counts(), '0|0|0');
+  const client = new AuthClient({ url, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false });
+  // Auth rejects an omitted token locally, before contacting the CAPTCHA provider.
+  const { error } = await client.signInAnonymously();
+  assert.equal(error?.status, 400);
+  assert.equal(error.code, 'captcha_failed');
+  assert.equal(await counts(), '0|0|0');
 });

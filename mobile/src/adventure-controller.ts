@@ -5,6 +5,7 @@ import type { AdventureState } from './adventure-state.ts';
 import type { PositionFix } from './location-controller.ts';
 import { getWardrobeItem } from './wardrobe-state.ts';
 import type { WardrobeAction } from './wardrobe-state.ts';
+import type { SignupVerification } from './signup-verification.ts';
 
 type Api = ReturnType<typeof createAdventureApi>;
 export type AdventureService = {
@@ -13,7 +14,8 @@ export type AdventureService = {
   startUser: () => Promise<string>;
 } & (
   | { practice: true; endPractice: () => Promise<void> }
-  | { practice?: false; subscribe?: (changed: (id: string | null) => void) => () => void; signupWaitSeconds?: () => number }
+  | { practice?: false; subscribe?: (changed: (id: string | null) => void) => () => void;
+      signupWaitSeconds?: () => number; verification?: SignupVerification }
 );
 type Operation = 'restore' | 'start' | 'search' | 'claim' | 'equip' | 'endPractice';
 type Snapshot = {
@@ -55,6 +57,7 @@ export function createAdventureController(service: AdventureService | null, curr
     listeners.forEach(listener => listener());
   }
   function reset() {
+    if (service && !service.practice) service.verification?.cancel();
     generation++;
     user = null;
     signedInId = null;
