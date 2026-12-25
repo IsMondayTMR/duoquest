@@ -8,6 +8,7 @@ The [anonymous signup budget](migrations/20261222204056_anonymous_signup_budget.
 
 ## Verified development state
 
+- On December 25, 2026, the development project resumed after a pause. The app's read-only check confirmed anonymous sign-in was enabled and signed-out inventory requests returned HTTP 401. The access and pilot checks confirmed the development profile, disabled claims, six forest slots and zero events or receipts. Only the original migration was installed. This check created no accounts and did not exercise signed-in writes.
 - Nine private tables have row-level security enabled. All five public RPCs require the authenticated role. The hosted Data API returned HTTP 401 for an inventory request without a session.
 - Anonymous sign-ins were enabled for the development project on December 14, 2026. The standard Android build created one anonymous test user through the explicit start action. After process termination and an emulator restart, the app restored the inventory without signing up again. Hosted counts remained at one anonymous user and one session. The signed-in inventory and nearby event queries both returned empty results. The signed-out inventory request still returned 401.
 - The practice build collected and equipped one item locally. The cloud inventory and receipts remained empty. Hosted writes, concurrent claims, token renewal after expiry, and physical device GPS still need verification.
