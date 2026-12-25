@@ -53,6 +53,7 @@ const fail = (code: string): never => { throw new AdventureApiError(code); };
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const isId = (value: unknown): value is string => typeof value === 'string' && UUID.test(value);
+export { isId as isAdventureId };
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const coordinate = (value: unknown): value is readonly [number, number] => Array.isArray(value) && value.length === 2 &&
   finite(value[0]) && value[0] >= -180 && value[0] <= 180 && finite(value[1]) && value[1] >= -90 && value[1] <= 90;

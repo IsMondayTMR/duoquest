@@ -92,6 +92,70 @@ test('closing and reopening during either session read invalidates the previous 
   }
 });
 
+test('closing, backgrounding and reset block a delayed guest signup with or without verification', async () => {
+  for (const raw of ['', page]) {
+    for (const reason of ['close', 'background', 'resume', 'reset']) {
+      const { auth, identity, state } = fixture(raw);
+      const deferred = Promise.withResolvers();
+      auth.getSession = () => deferred.promise;
+      let reads = 0;
+      const controller = createAdventureController({
+        ...identity, api: { getState: async () => { reads++; return {}; } },
+      }, () => null, Date.now, () => state.foreground);
+      const pending = controller.start();
+      await nextTick();
+      if (reason === 'reset') controller.reset();
+      if (reason === 'background') state.foreground = false;
+      if (reason === 'resume') {
+        state.foreground = false;
+        controller.cancelSignup();
+        state.foreground = true;
+      }
+      if (reason === 'close') controller.cancelSignup();
+      deferred.resolve(await noSession());
+      await pending;
+      assert.equal(state.signups, 0);
+      assert.equal(state.challenge, null);
+      assert.equal(reads, 0);
+      assert.equal(controller.getSnapshot().pending, null);
+      assert.equal(controller.getSnapshot().error, null);
+
+      state.foreground = true;
+      await controller.restore();
+      assert.equal(state.signups, 0);
+      assert.equal(state.challenge, null);
+      const retry = controller.start();
+      await nextTick();
+      if (raw) state.challenge.receive(origin, reply(state.challenge));
+      await retry;
+      assert.equal(state.signups, 1);
+      assert.equal(reads, 1);
+    }
+  }
+});
+
+test('cancelling a guest signup does not discard a restored session or an already sent request', async () => {
+  for (const phase of ['session', 'signup']) {
+    const { auth, identity } = fixture('');
+    const deferred = Promise.withResolvers();
+    let attempts = 0;
+    if (phase === 'session') auth.getSession = () => deferred.promise;
+    auth.signInAnonymously = () => { attempts++; return deferred.promise; };
+    const inventory = { owned: [] };
+    const controller = createAdventureController({
+      ...identity, api: { getState: async () => inventory },
+    }, () => null);
+    const start = controller.start();
+    await nextTick();
+    controller.cancelSignup();
+    deferred.resolve(success);
+    await start;
+    assert.equal(attempts, phase === 'signup' ? 1 : 0);
+    assert.equal(controller.getSnapshot().inventory, inventory);
+    assert.equal(controller.getSnapshot().error, null);
+  }
+});
+
 test('only explicit signup loads the challenge and an intervening session wins', async () => {
   const { auth, identity, state } = fixture();
   assert.equal(await identity.cachedUser(), null);

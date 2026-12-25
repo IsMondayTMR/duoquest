@@ -32,7 +32,7 @@ function loginError(error: unknown, fallback: 'AUTH_ERROR' | 'AUTH_UNAVAILABLE')
 }
 
 export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, retryStore, verification }: IdentityOptions = {}) {
-  let pendingStart: Promise<string> | null = null;
+  let pendingStart: Promise<string | null> | null = null;
   let retryAt = 0;
   let loaded: Promise<void> | undefined;
   const key = 'duoquest-signup-retry-v1-' + retryStore?.namespace;
@@ -80,10 +80,14 @@ export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, r
     }
   }
 
-  async function connect(): Promise<string> {
+  async function connect(canSignUp: () => boolean): Promise<string | null> {
     const checkActive = verification?.begin();
     const cached = await cachedUser();
     if (cached) return cached;
+    // Closing the sheet can revoke a pending signup even without a CAPTCHA.
+    // An existing session can still be restored. Never discard an SDK request
+    // after it was sent, since it may already have created a guest.
+    if (!canSignUp()) return null;
     if (signupWaitSeconds()) throw new AdventureApiError('AUTH_RATE_LIMITED');
     let captchaToken: string | undefined;
     if (verification) {
@@ -92,6 +96,7 @@ export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, r
       // A different login may have completed while the challenge was visible.
       const restored = await cachedUser();
       if (restored) return restored;
+      if (!canSignUp()) return null;
       checkActive?.();
     }
     let response;
@@ -109,9 +114,9 @@ export function createAdventureIdentity(auth: AdventureAuth, { now = Date.now, r
 
   // Only the explicit start action can reach sign-up. Share the in-flight
   // request across taps and allow a later manual retry after any failure.
-  function startUser(): Promise<string> {
+  function startUser(canSignUp: () => boolean = () => true): Promise<string | null> {
     if (pendingStart) return pendingStart;
-    const task = connect();
+    const task = connect(canSignUp);
     pendingStart = task;
     const clear = () => { if (pendingStart === task) pendingStart = null; };
     void task.then(clear, clear);

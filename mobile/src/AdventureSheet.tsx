@@ -117,16 +117,26 @@ function VerificationPanel({ challenge, cancel }: { challenge: SignupChallenge; 
 export function AdventureSheet({ adventure, location, selectedId, onLocate, onClose, onWardrobe }: Props) {
   const { config, controller, pending, inventory, error, syncError, reward, chests, practice, verification } = adventure;
   const [challenge, showChallenge] = useState<SignupChallenge | null>(null);
+  const [revealedId, revealId] = useState<string | null>(null);
+  const pilotId = controller.pilotUserId();
+  useEffect(() => { revealId(null); }, [pilotId]);
   useEffect(() => {
-    if (!verification) return;
-    const detach = verification.attach(showChallenge);
+    if (practice) return;
+    const detach = verification?.attach(showChallenge);
     const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active') verification.cancel();
+      if (state !== 'active') {
+        revealId(null);
+        controller.cancelSignup();
+      }
     });
-    return () => { subscription.remove(); detach(); };
-  }, [verification]);
+    return () => {
+      subscription.remove();
+      controller.cancelSignup();
+      detach?.();
+    };
+  }, [controller, practice, verification]);
   function close() {
-    verification?.cancel();
+    controller.cancelSignup();
     onClose();
   }
   const insets = useSafeAreaInsets();
@@ -232,6 +242,16 @@ export function AdventureSheet({ adventure, location, selectedId, onLocate, onCl
                   disabled={!gate.eligible || busy || !!syncError} onPress={() => controller.claim(chest.id)} />}
             </View>;
           })}
+          {pilotId && <View>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: revealedId === pilotId }}
+              style={styles.restart} onPress={() => revealId(revealedId === pilotId ? null : controller.pilotUserId())}>
+              <Text style={styles.link}>{revealedId === pilotId ? '收起测试编号' : '查看测试编号'}</Text>
+            </Pressable>
+            {revealedId === pilotId && <View style={styles.card}>
+              <Text style={styles.body}>仅用于接收指定宝箱的测试邀请。长按可复制，请只发给测试组织者。</Text>
+              <Text selectable style={styles.pilotId}>{pilotId}</Text>
+            </View>}
+          </View>}
           {practice && inventory && <Pressable disabled={busy} accessibilityRole="button" style={styles.restart} onPress={() =>
             Alert.alert('清空练习记录？', '将清除本机的练习收藏和穿戴，保留自由试穿。想稍后继续，请取消并返回地图。', [
               { text: '取消', style: 'cancel' },
@@ -259,6 +279,7 @@ const styles = StyleSheet.create({
   close: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 12, borderRadius: 24, backgroundColor: '#e7ebde' },
   link: { color: '#345747', fontWeight: '700', fontSize: 13 },
   body: { color: '#506451', fontSize: 14, lineHeight: 21 },
+  pilotId: { fontSize: 14, lineHeight: 21, fontWeight: '600', color: '#234b3d' },
   summary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sync: { flex: 1, minHeight: 44, justifyContent: 'center' },
   action: { minHeight: 46, justifyContent: 'center', alignItems: 'center', borderRadius: 14, backgroundColor: '#285540' },

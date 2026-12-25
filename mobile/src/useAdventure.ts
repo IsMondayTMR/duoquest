@@ -9,7 +9,8 @@ export type AdventureBackend = AdventureService | 'missing' | 'invalid';
 export function useAdventure(backend: AdventureBackend, currentFix: () => PositionFix | null) {
   const service = typeof backend === 'string' ? null : backend;
   const practice = service?.practice === true;
-  const [controller] = useState(() => createAdventureController(service, currentFix));
+  const [controller] = useState(() => createAdventureController(service, currentFix, Date.now,
+    () => AppState.currentState === 'active'));
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   useEffect(() => {
     const stop = service && !service.practice && service.subscribe?.(controller.sessionChanged);

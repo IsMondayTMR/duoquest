@@ -1,4 +1,4 @@
-import { AdventureApiError } from './adventure-api.ts';
+import { AdventureApiError, isAdventureId } from './adventure-api.ts';
 import type { ChestClaim, MapChest, createAdventureApi } from './adventure-api.ts';
 import { adventureReducer, DEFAULT_CLAIM_RULES, getPublicClaimEligibility } from './adventure-state.ts';
 import type { AdventureState } from './adventure-state.ts';
@@ -11,7 +11,7 @@ type Api = ReturnType<typeof createAdventureApi>;
 export type AdventureService = {
   api: Omit<Api, 'listNearby'> & { listNearby: (fix: PositionFix) => Promise<MapChest[]> };
   cachedUser: () => Promise<string | null>;
-  startUser: () => Promise<string>;
+  startUser: (canSignUp: () => boolean) => Promise<string | null>;
 } & (
   | { practice: true; endPractice: () => Promise<void> }
   | { practice?: false; subscribe?: (changed: (id: string | null) => void) => () => void;
@@ -46,9 +46,11 @@ function verifyReward(inventory: AdventureState, reward: ChestClaim | null) {
 
 // Serialize requests so late reads cannot roll back newer equipment or claims.
 // A session change invalidates outstanding responses, even during a write.
-export function createAdventureController(service: AdventureService | null, currentFix: () => PositionFix | null, now = Date.now) {
+export function createAdventureController(service: AdventureService | null, currentFix: () => PositionFix | null,
+  now = Date.now, isForeground = () => true) {
   let snapshot = empty;
   let generation = 0;
+  let signupGeneration = 0;
   let user: string | null = null;
   let signedInId: string | null = null;
   const listeners = new Set<() => void>();
@@ -56,8 +58,13 @@ export function createAdventureController(service: AdventureService | null, curr
     snapshot = { ...snapshot, ...patch };
     listeners.forEach(listener => listener());
   }
+  function cancelSignup() {
+    if (!service || service.practice) return;
+    signupGeneration++;
+    service.verification?.cancel();
+  }
   function reset() {
-    if (service && !service.practice) service.verification?.cancel();
+    cancelSignup();
     generation++;
     user = null;
     signedInId = null;
@@ -82,8 +89,10 @@ export function createAdventureController(service: AdventureService | null, curr
   }
 
   function connect(start: boolean) {
+    // Reopening or resuming must not reauthorize an earlier button press.
+    const attempt = signupGeneration;
     return run(start ? 'start' : 'restore', async ({ cachedUser, startUser, api }, current) => {
-      const id = await (start ? startUser() : cachedUser());
+      const id = await (start ? startUser(() => attempt === signupGeneration && isForeground()) : cachedUser());
       if (!current()) return {};
       // SIGNED_IN can precede the first getSession() or sign-in result.
       // Only accept that result if it belongs to the latest observed session.
@@ -117,11 +126,19 @@ export function createAdventureController(service: AdventureService | null, curr
 
   return {
     getSnapshot: () => snapshot,
+    // A pilot invite targets one authenticated user. Don't persist the ID in
+    // inventory, expose a pending identity, or treat it as an access grant.
+    pilotUserId() {
+      if (!service || service.practice || !snapshot.inventory || snapshot.syncError ||
+          snapshot.pending || !isForeground() || !isAdventureId(user)) return null;
+      return user;
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
     reset,
+    cancelSignup,
     expireChests,
     sessionChanged(id: string | null) {
       if (!id || (user && id !== user)) reset();

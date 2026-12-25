@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, BackHandler, Image, Linking, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Mapbox from '@rnmapbox/maps';
-import { initialMapState, locationControl, mapReducer, publicMapboxToken } from './src/map-state';
+import { initialMapState, locationControl, mapLoadIssue, mapReducer, publicMapboxToken } from './src/map-state';
 import { useForegroundLocation } from './src/useForegroundLocation';
 import type { LocationSnapshot } from './src/location-controller';
 import fantasyStyle from './src/fantasy-style.json';
@@ -28,7 +28,6 @@ if (token) Mapbox.setAccessToken(token);
 
 const LOAD_TIMEOUT_MS = 30_000;
 const FANTASY_STYLE_JSON = JSON.stringify(fantasyStyle);
-const LOAD_ERROR = '地图加载失败。请检查网络及 Mapbox token，然后重试。';
 
 function locationSubtitle(location: LocationSnapshot, following: boolean) {
   if (!location.fix) return location.phase === 'idle' ? '地图预览 · 点右下角箭头定位' : '地图预览 · 尚无实时位置';
@@ -168,7 +167,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
   useEffect(() => {
     if (!token || state.status !== 'loading') return;
     const timer = setTimeout(() => {
-      dispatch({ type: 'error', attempt, message: '地图加载超时。请检查网络后重试。' });
+      dispatch({ type: 'error', attempt, issue: 'timeout' });
     }, LOAD_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [attempt, state.status]);
@@ -219,7 +218,7 @@ function MapScreen({ backend }: { backend: AdventureBackend }) {
         logoPosition={{ bottom: selectedPhoto ? 28 : insets.bottom + 12, left: 12 }}
         attributionPosition={{ bottom: selectedPhoto ? 28 : insets.bottom + 12, right: 12 }}
         onDidFinishLoadingMap={() => dispatch({ type: 'ready', attempt })}
-        onMapLoadingError={() => dispatch({ type: 'error', attempt, message: LOAD_ERROR })}
+        onMapLoadingError={event => dispatch({ type: 'error', attempt, issue: mapLoadIssue(event?.error) })}
         onLongPress={event => {
           if (state.status !== 'ready' || attempt !== activeAttempt.current) return;
           const target = photoPlace('地图标记', event.geometry.coordinates);

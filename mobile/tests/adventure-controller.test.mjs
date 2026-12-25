@@ -45,6 +45,42 @@ function harness(clock = () => now) {
   return Object.assign(h, { api, create, c: create() });
 }
 
+test('pilot invitations can target only the active cloud identity with a confirmed inventory', async () => {
+  const h = harness();
+  const id = '29f9ba85-105e-421e-a5bf-95863a67c2f8';
+  h.user = id;
+  assert.equal(h.c.pilotUserId(), null);
+  const restoring = h.c.restore();
+  assert.equal(h.c.pilotUserId(), null);
+  await restoring;
+  assert.equal(h.c.pilotUserId(), id);
+  assert.equal(JSON.stringify(h.c.getSnapshot()).includes(id), false);
+  const other = '93daef50-8d2c-4351-becb-a7f7be52090b';
+  h.c.sessionChanged(other);
+  assert.equal(h.c.pilotUserId(), null);
+  h.user = other;
+  await h.c.restore();
+  assert.equal(h.c.pilotUserId(), other);
+  h.api.getState = async () => { throw new Error('offline'); };
+  await h.c.restore();
+  assert.equal(h.c.pilotUserId(), null);
+  h.c.sessionChanged(null);
+  assert.equal(h.c.pilotUserId(), null);
+});
+
+test('the pilot identifier is hidden for practice, malformed identities and background sessions', async () => {
+  let active = true;
+  const service = { cachedUser: async () => '29f9ba85-105e-421e-a5bf-95863a67c2f8', api: harness().api };
+  for (const variant of [{ ...service, practice: true }, { ...service, cachedUser: async () => 'invalid' }, service]) {
+    const c = createAdventureController(variant, () => fix, () => now, () => active);
+    await c.restore();
+    assert.equal(c.pilotUserId(), variant === service ? await service.cachedUser() : null);
+    active = false;
+    assert.equal(c.pilotUserId(), null);
+    active = true;
+  }
+});
+
 test('no account creation on launch, retry of a read, or missing configuration', async () => {
   const h = harness();
   await h.c.restore();
